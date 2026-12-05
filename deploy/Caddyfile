@@ -1,0 +1,50 @@
+# Expenser edge: serves the Vite SPA from /srv and proxies /api/* to the API.
+# SITE_ADDRESS comes from deploy/.env (":80" or a hostname for automatic HTTPS).
+{
+	admin off
+}
+
+# Internal-only health endpoint for the container healthcheck (not published).
+:8088 {
+	bind 127.0.0.1
+	respond /healthz "ok" 200
+}
+
+{$SITE_ADDRESS::80} {
+	encode zstd gzip
+
+	# Security headers (the API also sets its own; these cover the SPA and static files).
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Resource-Policy "same-origin"
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+		-Server
+	}
+
+	# API: never cache. Origin/Host/Cookie pass through unchanged so the API's
+	# CSRF and origin checks see the real browser request.
+	handle /api/* {
+		header Cache-Control "no-store"
+		reverse_proxy api:8081 {
+			health_uri /api/health
+			health_interval 15s
+			health_timeout 3s
+		}
+	}
+
+	# SPA: hashed assets are immutable; index.html must always revalidate.
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@html not path /assets/*
+		header @html Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

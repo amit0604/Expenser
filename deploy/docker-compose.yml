@@ -1,0 +1,170 @@
+# Expenser family-server stack.
+#   cp .env.example .env   # in deploy/, then replace every CHANGE_ME
+#   docker compose up -d --build
+#   docker compose --profile tunnel up -d     # also start Cloudflare Tunnel
+#
+# Exposure model:
+#   caddy      public  (only service with published ports; none when using the tunnel profile
+#                       and CADDY_BIND_ADDRESS=127.0.0.1)
+#   api        internal (no published ports)
+#   postgres   internal, on an `internal: true` network with no internet egress
+#   backup     internal, encrypted pg_dump on a schedule
+name: expenser
+
+services:
+  caddy:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.web
+      target: runtime
+    image: expenser-web:local
+    restart: unless-stopped
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-:80}
+    ports:
+      - "${CADDY_BIND_ADDRESS:-0.0.0.0}:${CADDY_HTTP_PORT:-80}:80"
+      - "${CADDY_BIND_ADDRESS:-0.0.0.0}:${CADDY_HTTPS_PORT:-443}:443"
+      - "${CADDY_BIND_ADDRESS:-0.0.0.0}:${CADDY_HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - edge
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8088/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+
+  api:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.api
+    image: expenser-api:local
+    restart: unless-stopped
+    # Explicit allow-list: the API must not see BACKUP_PASSPHRASE or tunnel secrets.
+    environment:
+      HOST: ${HOST:-0.0.0.0}
+      PORT: ${PORT:-8081}
+      RUST_LOG: ${RUST_LOG:-expenser_api=info,tower_http=info}
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in deploy/.env}
+      APP_ORIGIN: ${APP_ORIGIN:?set APP_ORIGIN in deploy/.env}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      BANK_TOKEN_KEY: ${BANK_TOKEN_KEY:?set BANK_TOKEN_KEY (openssl rand -hex 32)}
+      ENABLE_DEMO_BANK_PROVIDER: ${ENABLE_DEMO_BANK_PROVIDER:-false}
+    networks:
+      - backend # reach postgres
+      - edge # reached by caddy; also provides outbound access for bank providers
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:$${PORT:-8081}/api/ready >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    read_only: true
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+
+  backup:
+    build:
+      context: ./backup
+    image: expenser-backup:local
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB}
+      BACKUP_PASSPHRASE: ${BACKUP_PASSPHRASE:?set BACKUP_PASSPHRASE}
+      BACKUP_CRON: ${BACKUP_CRON:-17 3 * * *}
+      BACKUP_RETENTION_DAYS: ${BACKUP_RETENTION_DAYS:-14}
+      PGHOST: postgres
+    volumes:
+      - backup_data:/backups
+    networks:
+      - backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "pidof crond >/dev/null"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    security_opt:
+      - no-new-privileges:true
+
+  # Optional Cloudflare Tunnel. Start with: docker compose --profile tunnel up -d
+  # In Cloudflare Zero Trust, point the public hostname at http://caddy:80 and set
+  # SITE_ADDRESS=:80 and APP_ORIGIN=https://<your-hostname> in deploy/.env.
+  # Pin the image tag in production instead of `latest`.
+  cloudflared:
+    profiles: ["tunnel"]
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: tunnel --no-autoupdate --metrics 127.0.0.1:2000 run
+    environment:
+      # Compose interpolates inactive profiles too, so no `:?` here; cloudflared
+      # exits with an error if the token is empty.
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+    networks:
+      - edge
+    depends_on:
+      caddy:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:2000", "ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    security_opt:
+      - no-new-privileges:true
+
+networks:
+  edge:
+    driver: bridge
+  backend:
+    driver: bridge
+    internal: true # no internet egress for postgres/backup
+
+volumes:
+  postgres_data:
+  caddy_data:
+  caddy_config:
+  backup_data:

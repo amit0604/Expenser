@@ -1,0 +1,162 @@
+use chrono::{DateTime, NaiveDate, Utc};
+use sqlx::{PgPool, Postgres, Transaction};
+use uuid::Uuid;
+
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct GoalRow {
+    pub id: Uuid,
+    pub household_id: Uuid,
+    pub owner_user_id: Option<Uuid>,
+    pub name: String,
+    pub target_minor: i64,
+    pub target_date: Option<NaiveDate>,
+    pub account_id: Option<Uuid>,
+    pub status: String,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+}
+
+/// Goal enriched with current balance from the linked account.
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct GoalWithProgress {
+    pub id: Uuid,
+    pub household_id: Uuid,
+    pub owner_user_id: Option<Uuid>,
+    pub name: String,
+    pub target_minor: i64,
+    pub target_date: Option<NaiveDate>,
+    pub account_id: Option<Uuid>,
+    pub status: String,
+    pub created_at: DateTime<Utc>,
+    pub updated_at: DateTime<Utc>,
+    /// Current balance of the linked account (opening + transactions), or 0 if no account linked.
+    pub current_minor: i64,
+}
+
+pub async fn list_goals(
+    pool: &PgPool,
+    household_id: Uuid,
+    viewer_user_id: Uuid,
+) -> Result<Vec<GoalWithProgress>, sqlx::Error> {
+    sqlx::query_as::<_, GoalWithProgress>(
+        r#"
+        SELECT
+            g.id, g.household_id, g.owner_user_id, g.name,
+            g.target_minor, g.target_date, g.account_id, g.status,
+            g.created_at, g.updated_at,
+            COALESCE(
+                a.opening_balance_minor + (
+                    SELECT COALESCE(SUM(t.amount_minor), 0)
+                    FROM transactions t WHERE t.account_id = a.id
+                ),
+                0
+            ) AS current_minor
+        FROM goals g
+        LEFT JOIN accounts a ON a.id = g.account_id
+        WHERE g.household_id = $1
+          AND (g.owner_user_id IS NULL OR g.owner_user_id = $2)
+        ORDER BY g.created_at ASC
+        "#,
+    )
+    .bind(household_id)
+    .bind(viewer_user_id)
+    .fetch_all(pool)
+    .await
+}
+
+pub struct CreateGoal {
+    pub household_id: Uuid,
+    pub owner_user_id: Option<Uuid>,
+    pub name: String,
+    pub target_minor: i64,
+    pub target_date: Option<NaiveDate>,
+    pub account_id: Option<Uuid>,
+}
+
+pub async fn create_goal(
+    tx: &mut Transaction<'_, Postgres>,
+    input: CreateGoal,
+) -> Result<GoalRow, sqlx::Error> {
+    sqlx::query_as::<_, GoalRow>(
+        r#"
+        INSERT INTO goals (household_id, owner_user_id, name, target_minor, target_date, account_id)
+        VALUES ($1, $2, $3, $4, $5, $6)
+        RETURNING *
+        "#,
+    )
+    .bind(input.household_id)
+    .bind(input.owner_user_id)
+    .bind(input.name)
+    .bind(input.target_minor)
+    .bind(input.target_date)
+    .bind(input.account_id)
+    .fetch_one(&mut **tx)
+    .await
+}
+
+pub struct UpdateGoal {
+    pub name: Option<String>,
+    pub target_minor: Option<i64>,
+    pub target_date: Option<Option<NaiveDate>>,
+    pub account_id: Option<Option<Uuid>>,
+    pub status: Option<String>,
+}
+
+pub async fn update_goal(
+    tx: &mut Transaction<'_, Postgres>,
+    goal_id: Uuid,
+    household_id: Uuid,
+    viewer_user_id: Uuid,
+    input: UpdateGoal,
+) -> Result<Option<GoalRow>, sqlx::Error> {
+    sqlx::query_as::<_, GoalRow>(
+        r#"
+        UPDATE goals
+        SET name        = COALESCE($4, name),
+            target_minor = COALESCE($5, target_minor),
+            target_date  = CASE WHEN $6 THEN $7 ELSE target_date END,
+            account_id   = CASE WHEN $8 THEN $9 ELSE account_id END,
+            status       = COALESCE($10, status),
+            updated_at   = now()
+        WHERE id = $1
+          AND household_id = $2
+          AND (owner_user_id IS NULL OR owner_user_id = $3)
+        RETURNING *
+        "#,
+    )
+    .bind(goal_id)
+    .bind(household_id)
+    .bind(viewer_user_id)
+    .bind(input.name)
+    .bind(input.target_minor)
+    .bind(input.target_date.is_some())
+    .bind(input.target_date.flatten())
+    .bind(input.account_id.is_some())
+    .bind(input.account_id.flatten())
+    .bind(input.status)
+    .fetch_optional(&mut **tx)
+    .await
+}
+
+pub async fn delete_goal(
+    tx: &mut Transaction<'_, Postgres>,
+    goal_id: Uuid,
+    household_id: Uuid,
+    viewer_user_id: Uuid,
+) -> Result<bool, sqlx::Error> {
+    let rows = sqlx::query(
+        r#"
+        DELETE FROM goals
+        WHERE id = $1
+          AND household_id = $2
+          AND (owner_user_id IS NULL OR owner_user_id = $3)
+        "#,
+    )
+    .bind(goal_id)
+    .bind(household_id)
+    .bind(viewer_user_id)
+    .execute(&mut **tx)
+    .await?
+    .rows_affected();
+    Ok(rows > 0)
+}
