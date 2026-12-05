@@ -1,11 +1,14 @@
-# Wave 1 — Anti Gravity (or Cursor worker slot)
+# Wave 1 — CSRF (spec)
+
+> **Reassigned 2026-12-05:** Anti Gravity quota exhausted. **OpenCode executes this** — see `kickstart-opencode-csrf.md`. Branch: `Amit-opencode-global-csrf-20261205`.
 
 **PM:** Composer Lead · **Issue:** https://github.com/amit0604/Expenser/issues/6
 
-If a PR already exists for this branch, do **not** duplicate — review/fix CI only.
+If a PR already exists for the OpenCode CSRF branch, do **not** duplicate — review/fix CI only.
 
-## Branch
-`Amit-antigravity-global-csrf-20261205`
+## Branch (current owner: OpenCode)
+`Amit-opencode-global-csrf-20261205`  
+(Legacy Anti Gravity branch name retired for new work.)
 
 ## Task
 Global CSRF enforcement only.
