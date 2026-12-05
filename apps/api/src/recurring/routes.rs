@@ -154,6 +154,9 @@ pub async fn create_rule(
     let owner = if payload.personal {
         Some(current.user.id)
     } else {
+        if !current.role.can_manage_steering() {
+            return Err(ApiError::forbidden());
+        }
         None
     };
 
@@ -198,8 +201,14 @@ pub async fn delete_rule(
     Path(rule_id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
     let mut tx = state.db.begin().await?;
-    let found =
-        repository::delete_rule(&mut tx, rule_id, current.household.id, current.user.id).await?;
+    let found = repository::delete_rule(
+        &mut tx,
+        rule_id,
+        current.household.id,
+        current.user.id,
+        current.role.can_manage_steering(),
+    )
+    .await?;
     if !found {
         return Err(ApiError::not_found());
     }

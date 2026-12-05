@@ -106,18 +106,23 @@ pub async fn delete_budget(
     budget_id: Uuid,
     household_id: Uuid,
     viewer_user_id: Uuid,
+    can_manage_shared: bool,
 ) -> Result<bool, sqlx::Error> {
     let rows = sqlx::query(
         r#"
         DELETE FROM budgets
         WHERE id = $1
           AND household_id = $2
-          AND (owner_user_id IS NULL OR owner_user_id = $3)
+          AND (
+            owner_user_id = $3
+            OR (owner_user_id IS NULL AND $4)
+          )
         "#,
     )
     .bind(budget_id)
     .bind(household_id)
     .bind(viewer_user_id)
+    .bind(can_manage_shared)
     .execute(&mut **tx)
     .await?
     .rows_affected();
