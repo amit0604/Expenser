@@ -50,10 +50,20 @@ If the IDE inserts a noreply identity (e.g. `198982749+Copilot@users.noreply.git
 
 ### Anti Gravity
 
-- **Anti Gravity** — Feature implementer (branched work only; no merge; no CI edits).
+- **Anti Gravity** — Official feature contributor (branched work only; no merge; no CI edits).
+- **Gemini** (via Anti Gravity, e.g. Gemini 4 Hydrogen High) — Security / CSRF and related Wave 1 work (`Amit-antigravity-*` branches).
+- Kickstart / specs: `docs/agent-prompts/kickstart-antigravity-now.md`, `docs/agent-prompts/wave1-antigravity-csrf.md`.
+
+**Commit attribution (required on Anti Gravity commits):**
 
 ```
 Co-authored-by: Anti Gravity <antigravity@users.noreply.github.com>
+```
+
+When a specific model is used, add a second line:
+
+```
+Co-authored-by: Gemini <gemini@users.noreply.github.com>
 ```
 
 ## Rules

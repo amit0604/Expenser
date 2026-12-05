@@ -19,9 +19,11 @@ Lead = Composer on Cursor / Grok Build
 
 Alternate OpenCode, Anti Gravity, and Copilot when free-tier limits hit. Lead may also implement critical security fixes directly.
 
-OpenCode and VS Code Copilot are **official contributors** — see `CONTRIBUTORS.md`. Every agent commit should include the matching `Co-authored-by` trailer so they appear on GitHub’s contributors list after merge.
+OpenCode, VS Code Copilot, and **Anti Gravity** are **official contributors** — see `CONTRIBUTORS.md`. Every agent commit should include the matching `Co-authored-by` trailer so they appear on GitHub’s contributors list after merge.
 
-Copilot always loads `.github/copilot-instructions.md`. Kickstarts live under `docs/agent-prompts/`.
+- Copilot: `.github/copilot-instructions.md`
+- Anti Gravity: `.github/antigravity-instructions.md`
+- Kickstarts: `docs/agent-prompts/`
 
 ## Starting work
 
