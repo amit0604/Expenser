@@ -130,6 +130,14 @@ pub async fn upsert_budget(
         NaiveDate::from_ymd_opt(payload.period_month.year(), payload.period_month.month(), 1)
             .unwrap_or(payload.period_month);
 
+    // A budget may only limit a category that belongs to this household.
+    crate::household_scope::ensure_category_in_household(
+        &state.db,
+        payload.category_id,
+        current.household.id,
+    )
+    .await?;
+
     let owner = if payload.personal {
         Some(current.user.id)
     } else {

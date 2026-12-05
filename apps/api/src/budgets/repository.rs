@@ -33,6 +33,13 @@ pub struct BudgetWithSpend {
 /// A viewer sees:
 ///   - shared budgets (owner_user_id IS NULL)
 ///   - their own personal budgets
+///
+/// Spending respects the privacy matrix:
+///   - shared budgets aggregate household-visible accounts only
+///   - personal budgets aggregate accounts the owner can access
+///
+/// A private account owned by another member never contributes to a shared
+/// budget or to the viewer's personal budget.
 pub async fn list_budgets(
     pool: &PgPool,
     household_id: Uuid,
@@ -51,12 +58,28 @@ pub async fn list_budgets(
                      AND t.amount_minor < 0
                      AND t.transfer_group_id IS NULL
                 THEN t.amount_minor ELSE 0 END
-            )), 0) AS spent_minor,
+            )), 0)::BIGINT AS spent_minor,
             b.created_at, b.updated_at
         FROM budgets b
-        JOIN categories c ON c.id = b.category_id
-        LEFT JOIN transactions t ON t.category_id = b.category_id
-            AND t.household_id = b.household_id
+        JOIN categories c
+          ON c.id = b.category_id
+         AND c.household_id = b.household_id
+        LEFT JOIN transactions t
+          ON t.category_id = b.category_id
+         AND t.household_id = b.household_id
+         AND EXISTS (
+             SELECT 1
+             FROM accounts a
+             WHERE a.id = t.account_id
+               AND a.household_id = b.household_id
+               AND (
+                   (b.owner_user_id IS NULL AND a.visibility = 'household')
+                   OR (
+                       b.owner_user_id IS NOT NULL
+                       AND (a.owner_user_id = b.owner_user_id OR a.visibility = 'household')
+                   )
+               )
+         )
         WHERE b.household_id = $1
           AND b.period_month = $3
           AND (b.owner_user_id IS NULL OR b.owner_user_id = $2)

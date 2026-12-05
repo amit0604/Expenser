@@ -8,6 +8,7 @@ pub mod dashboard;
 pub mod error;
 pub mod goals;
 pub mod health;
+pub mod household_scope;
 pub mod households;
 pub mod imports;
 pub mod rate_limit;

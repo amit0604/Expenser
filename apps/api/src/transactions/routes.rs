@@ -230,6 +230,16 @@ pub async fn create_transaction(
         return Err(ApiError::not_found());
     }
 
+    // Never accept a category UUID from another household (IDOR).
+    if let Some(category_id) = payload.category_id {
+        crate::household_scope::ensure_category_in_household(
+            &state.db,
+            category_id,
+            current.household.id,
+        )
+        .await?;
+    }
+
     let mut transaction = state.db.begin().await?;
     let row = repository::create_transaction(
         &mut transaction,
@@ -391,6 +401,16 @@ pub async fn update_transaction(
             "no_changes",
             "Provide at least one field.",
         ));
+    }
+
+    // Setting or changing a category must stay inside the caller's household.
+    if let Some(Some(category_id)) = payload.category_id {
+        crate::household_scope::ensure_category_in_household(
+            &state.db,
+            category_id,
+            current.household.id,
+        )
+        .await?;
     }
 
     let mut tx = state.db.begin().await?;
