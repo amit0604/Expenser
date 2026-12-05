@@ -37,9 +37,26 @@ async function handleResponse<T>(response: Response): Promise<T> {
   return data as T
 }
 
-function getCsrfToken(): string {
-  const match = document.cookie.match(/(?:^|;\s*)x-csrf-token=([^;]+)/)
-  return match ? decodeURIComponent(match[1]) : ''
+// CSRF double-submit contract with the API: the server sets a JS-readable
+// `expenser_csrf` cookie at login/setup, and every mutating request must echo
+// it in the `X-CSRF-Token` header.
+export const CSRF_COOKIE_NAME = 'expenser_csrf'
+export const CSRF_HEADER_NAME = 'X-CSRF-Token'
+
+export function getCsrfToken(): string {
+  const prefix = `${CSRF_COOKIE_NAME}=`
+  for (const part of document.cookie.split(';')) {
+    const entry = part.trim()
+    if (entry.startsWith(prefix)) {
+      return decodeURIComponent(entry.slice(prefix.length))
+    }
+  }
+  return ''
+}
+
+/** Header to attach to every mutating (POST/PATCH/PUT/DELETE) request. */
+export function csrfHeaders(): Record<string, string> {
+  return { [CSRF_HEADER_NAME]: getCsrfToken() }
 }
 
 async function getJson<T>(path: string): Promise<T> {
@@ -57,7 +74,7 @@ async function postJson<T>(path: string, body?: unknown): Promise<T> {
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
-      'X-CSRF-Token': getCsrfToken(),
+      ...csrfHeaders(),
     },
     body: body !== undefined ? JSON.stringify(body) : undefined,
   })
@@ -71,7 +88,7 @@ async function patchJson<T>(path: string, body: unknown): Promise<T> {
     headers: {
       Accept: 'application/json',
       'Content-Type': 'application/json',
-      'X-CSRF-Token': getCsrfToken(),
+      ...csrfHeaders(),
     },
     body: JSON.stringify(body),
   })
@@ -84,7 +101,7 @@ async function deleteReq<T>(path: string): Promise<T> {
     credentials: 'same-origin',
     headers: {
       Accept: 'application/json',
-      'X-CSRF-Token': getCsrfToken(),
+      ...csrfHeaders(),
     },
   })
   return handleResponse<T>(response)

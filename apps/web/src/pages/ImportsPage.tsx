@@ -18,6 +18,7 @@ import {
   type PreviewResponse,
   type PreviewRow,
   ApiError,
+  csrfHeaders,
   useAccounts,
   useCommitImport,
   useCreateImportProfile,
@@ -168,7 +169,7 @@ function UploadStep({ accounts, profiles, defaultCurrency, onPreview }: UploadSt
       const res = await fetch('/api/imports/preview', {
         method: 'POST',
         credentials: 'same-origin',
-        headers: { 'X-CSRF-Token': getCsrfToken() },
+        headers: csrfHeaders(),
         body: formData,
       })
       const data = await res.json()
@@ -664,15 +665,6 @@ function BatchHistory({ batches }: { batches: ImportBatch[] }) {
       )}
     </div>
   )
-}
-
-// ---------------------------------------------------------------------------
-// CSRF helper (duplicated here to avoid import cycle with api.ts internals)
-// ---------------------------------------------------------------------------
-
-function getCsrfToken(): string {
-  const match = document.cookie.match(/(?:^|;\s*)x-csrf-token=([^;]+)/)
-  return match ? decodeURIComponent(match[1]) : ''
 }
 
 // ---------------------------------------------------------------------------
