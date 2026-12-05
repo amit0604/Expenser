@@ -314,7 +314,9 @@ mod tests {
                 trusted_proxy_cidrs: Vec::new(),
             }),
             rate_limiter: Arc::new(RateLimiter::new()),
-            bank_keys: Arc::new(crate::bank_sync::encryption::KeyRing::from_current([9u8; 32])),
+            bank_keys: Arc::new(crate::bank_sync::encryption::KeyRing::from_current(
+                [9u8; 32],
+            )),
         }
     }
 
