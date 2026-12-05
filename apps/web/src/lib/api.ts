@@ -240,6 +240,50 @@ export function useLogout() {
   })
 }
 
+export type SessionView = {
+  id: string
+  createdAt: string
+  lastSeenAt: string
+  expiresAt: string
+  ip: string | null
+  userAgent: string | null
+  current: boolean
+}
+
+export function useSessions() {
+  return useQuery({
+    queryKey: ['sessions'],
+    queryFn: () => getJson<SessionView[]>('/api/auth/sessions'),
+  })
+}
+
+export function useRevokeSession() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (sessionId: string) => deleteReq<void>(`/api/auth/sessions/${sessionId}`),
+    onSuccess: (_data, sessionId) => {
+      const current = qc
+        .getQueryData<SessionView[]>(['sessions'])
+        ?.find((s) => s.id === sessionId)?.current
+      if (current) {
+        qc.setQueryData(['me'], null)
+        qc.removeQueries({ queryKey: ['me'] })
+      }
+      void qc.invalidateQueries({ queryKey: ['sessions'] })
+    },
+  })
+}
+
+export function useRevokeOtherSessions() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: () => postJson<void>('/api/auth/sessions/revoke-others'),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['sessions'] })
+    },
+  })
+}
+
 // ---------------------------------------------------------------------------
 // Profile / household updates
 // ---------------------------------------------------------------------------

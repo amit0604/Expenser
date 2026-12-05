@@ -1,6 +1,11 @@
 use std::{collections::BTreeMap, sync::OnceLock};
 
-use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
+use axum::{
+    Json,
+    extract::{Path, State},
+    http::StatusCode,
+    response::IntoResponse,
+};
 use axum_extra::extract::cookie::CookieJar;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -495,6 +500,82 @@ pub async fn logout_all(
     transaction.commit().await?;
 
     Ok((StatusCode::NO_CONTENT, clear_auth_cookies(&state.config)))
+}
+
+/// List the caller's active sessions (no raw tokens).
+pub async fn list_sessions(
+    State(state): State<AppState>,
+    current: CurrentUser,
+) -> Result<Json<Vec<session::SessionView>>, ApiError> {
+    let sessions =
+        session::list_sessions_for_user(&state.db, current.user.id, current.session_id).await?;
+    Ok(Json(sessions))
+}
+
+/// Revoke one of the caller's sessions. Revoking the current session logs out.
+pub async fn revoke_session(
+    State(state): State<AppState>,
+    current: CurrentUser,
+    _csrf: CsrfVerified,
+    Path(session_id): Path<Uuid>,
+) -> Result<impl IntoResponse, ApiError> {
+    if let Err(retry_after) = state
+        .rate_limiter
+        .check(Bucket::SessionRevoke, current.client.ip)
+    {
+        return Err(ApiError::rate_limited(retry_after));
+    }
+
+    let removed = session::revoke_owned_session(&state.db, current.user.id, session_id).await?;
+    if !removed {
+        // Same response for missing vs foreign — do not leak session existence.
+        return Err(ApiError::not_found());
+    }
+
+    audit::record_best_effort(
+        &state.db,
+        AuditEntry::new("session_revoked")
+            .user(current.user.id)
+            .household(current.household.id)
+            .entity("session", session_id)
+            .metadata(current.client.audit_metadata()),
+    )
+    .await;
+
+    if session_id == current.session_id {
+        Ok((StatusCode::NO_CONTENT, clear_auth_cookies(&state.config)).into_response())
+    } else {
+        Ok(StatusCode::NO_CONTENT.into_response())
+    }
+}
+
+/// Revoke every session except the current one.
+pub async fn revoke_other_sessions(
+    State(state): State<AppState>,
+    current: CurrentUser,
+    _csrf: CsrfVerified,
+) -> Result<StatusCode, ApiError> {
+    if let Err(retry_after) = state
+        .rate_limiter
+        .check(Bucket::SessionRevoke, current.client.ip)
+    {
+        return Err(ApiError::rate_limited(retry_after));
+    }
+
+    let removed =
+        session::revoke_other_sessions(&state.db, current.user.id, current.session_id).await?;
+
+    audit::record_best_effort(
+        &state.db,
+        AuditEntry::new("session_revoke_others")
+            .user(current.user.id)
+            .household(current.household.id)
+            .entity("user", current.user.id)
+            .metadata(json!({ "removed": removed })),
+    )
+    .await;
+
+    Ok(StatusCode::NO_CONTENT)
 }
 
 pub async fn update_me(

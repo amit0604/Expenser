@@ -67,6 +67,15 @@ pub fn app(state: AppState) -> Router {
         .route("/api/auth/me", get(auth::routes::me))
         .route("/api/auth/logout", post(auth::routes::logout))
         .route("/api/auth/logout-all", post(auth::routes::logout_all))
+        .route("/api/auth/sessions", get(auth::routes::list_sessions))
+        .route(
+            "/api/auth/sessions/revoke-others",
+            post(auth::routes::revoke_other_sessions),
+        )
+        .route(
+            "/api/auth/sessions/{id}",
+            delete(auth::routes::revoke_session),
+        )
         .route("/api/auth/totp/status", get(totp::routes::status))
         .route("/api/auth/totp/setup", post(totp::routes::setup))
         .route("/api/auth/totp/enable", post(totp::routes::enable))
@@ -381,6 +390,8 @@ mod tests {
     const AUTHENTICATED_MUTATING_ROUTES: &[(&str, &str)] = &[
         ("POST", "/api/auth/logout"),
         ("POST", "/api/auth/logout-all"),
+        ("POST", "/api/auth/sessions/revoke-others"),
+        ("DELETE", "/api/auth/sessions/{id}"),
         ("POST", "/api/auth/totp/setup"),
         ("POST", "/api/auth/totp/enable"),
         ("POST", "/api/auth/totp/disable"),
