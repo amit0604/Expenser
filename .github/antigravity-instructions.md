@@ -35,7 +35,7 @@ Co-authored-by: Gemini <gemini@users.noreply.github.com>
 1. `AGENTS.md`
 2. `docs/team-workflow.md`
 3. `docs/security-backlog.md` / `docs/orchestration-wave1.md`
-4. Your assignment under `docs/agent-prompts/` (e.g. `kickstart-antigravity-now.md`)
+4. Your assignment under `docs/agent-prompts/` — if Wave 1 CSRF/prod-guards were yours, read `antigravity-standdown.md` (quota reassignment to OpenCode + Copilot)
 
 ## Security bar
 
