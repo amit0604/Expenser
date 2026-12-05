@@ -151,9 +151,33 @@ pub async fn create_rule(
         ));
     }
 
+    // Account and category links must stay inside the household; shared rules
+    // may only reference household-visible accounts.
+    if let Some(account_id) = payload.account_id {
+        let scope = crate::household_scope::load_account_for_viewer(
+            &state.db,
+            account_id,
+            current.household.id,
+            current.user.id,
+        )
+        .await?;
+        crate::household_scope::ensure_account_link(&scope, !payload.personal)?;
+    }
+    if let Some(category_id) = payload.category_id {
+        crate::household_scope::ensure_category_in_household(
+            &state.db,
+            category_id,
+            current.household.id,
+        )
+        .await?;
+    }
+
     let owner = if payload.personal {
         Some(current.user.id)
     } else {
+        if !current.role.can_manage_steering() {
+            return Err(ApiError::forbidden());
+        }
         None
     };
 
@@ -198,8 +222,14 @@ pub async fn delete_rule(
     Path(rule_id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
     let mut tx = state.db.begin().await?;
-    let found =
-        repository::delete_rule(&mut tx, rule_id, current.household.id, current.user.id).await?;
+    let found = repository::delete_rule(
+        &mut tx,
+        rule_id,
+        current.household.id,
+        current.user.id,
+        current.role.can_manage_steering(),
+    )
+    .await?;
     if !found {
         return Err(ApiError::not_found());
     }

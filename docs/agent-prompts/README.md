@@ -1,23 +1,34 @@
 # Agent prompts
 
-PM (Composer Lead) assigns waves here. Paste into OpenCode / Anti Gravity / VS Code Copilot, or run as Cursor workers.
+PM (Composer Lead) assigns waves here.
 
-## Active — Wave 1 (v0.1.1 secure baseline)
+## Active — Wave 1 (Anti Gravity work split)
 
-| File | Slot | Branch |
+| File | Slot | Assignment |
 |---|---|---|
-| [wave1-opencode-idor.md](./wave1-opencode-idor.md) | OpenCode | `Amit-opencode-idor-hardening-20261205` |
-| [wave1-antigravity-csrf.md](./wave1-antigravity-csrf.md) | Anti Gravity | `Amit-antigravity-global-csrf-20261205` |
-| [wave1-copilot-oauth.md](./wave1-copilot-oauth.md) | VS Code Copilot | `Amit-copilot-oauth-state-binding-20261205` |
+| [kickstart-opencode-csrf.md](./kickstart-opencode-csrf.md) | **OpenCode** | W1-3 CSRF (**was Anti Gravity**) |
+| [kickstart-copilot-now.md](./kickstart-copilot-now.md) | **Copilot** | Finish W1-4 OAuth / PR #9 |
+| [kickstart-copilot-prod-guards.md](./kickstart-copilot-prod-guards.md) | **Copilot** | W1-5 prod guards (**was Anti Gravity**) |
+| [antigravity-standdown.md](./antigravity-standdown.md) | Anti Gravity | **Stand down** — quota; no active W1 task |
+| [wave1-opencode-idor.md](./wave1-opencode-idor.md) | OpenCode | W1-1 IDOR (finishing) |
+| [wave1-copilot-oauth.md](./wave1-copilot-oauth.md) | Copilot | W1-4 OAuth spec |
 
-**Lead (Composer):** role-authorization policy + SHA-pin GitHub Actions (separate branch).
+**Lead:** W1-2 / W1-7 done in PR #8. Board: `docs/orchestration-wave1.md`
 
-Council tracking: https://github.com/amit0604/Expenser/issues/6
+## Specs (historical names)
+
+| File | Note |
+|---|---|
+| [wave1-antigravity-csrf.md](./wave1-antigravity-csrf.md) | Spec still valid; **execution → OpenCode** |
+
+## Attribution
+
+[attribution-snippet.md](./attribution-snippet.md)
 
 ## Archived starters
 
-| File | Tool | Original assignment |
-|---|---|---|
-| [opencode-first-prompt.md](./opencode-first-prompt.md) | OpenCode | Fail-closed keys (done in v0.1.0) |
-| [antigravity-first-prompt.md](./antigravity-first-prompt.md) | Anti Gravity | Axum routes (done in v0.1.0) |
-| [copilot-first-prompt.md](./copilot-first-prompt.md) | Copilot | TOTP baseline (done in v0.1.0) |
+| File | Original |
+|---|---|
+| [opencode-first-prompt.md](./opencode-first-prompt.md) | Fail-closed keys (v0.1.0) |
+| [antigravity-first-prompt.md](./antigravity-first-prompt.md) | Axum routes (v0.1.0) |
+| [copilot-first-prompt.md](./copilot-first-prompt.md) | TOTP (v0.1.0) |

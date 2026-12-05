@@ -130,9 +130,20 @@ pub async fn upsert_budget(
         NaiveDate::from_ymd_opt(payload.period_month.year(), payload.period_month.month(), 1)
             .unwrap_or(payload.period_month);
 
+    // A budget may only limit a category that belongs to this household.
+    crate::household_scope::ensure_category_in_household(
+        &state.db,
+        payload.category_id,
+        current.household.id,
+    )
+    .await?;
+
     let owner = if payload.personal {
         Some(current.user.id)
     } else {
+        if !current.role.can_manage_steering() {
+            return Err(ApiError::forbidden());
+        }
         None
     };
 
@@ -167,9 +178,14 @@ pub async fn delete_budget(
     Path(budget_id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
     let mut tx = state.db.begin().await?;
-    let found =
-        repository::delete_budget(&mut tx, budget_id, current.household.id, current.user.id)
-            .await?;
+    let found = repository::delete_budget(
+        &mut tx,
+        budget_id,
+        current.household.id,
+        current.user.id,
+        current.role.can_manage_steering(),
+    )
+    .await?;
     if !found {
         return Err(ApiError::not_found());
     }

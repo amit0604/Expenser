@@ -59,12 +59,12 @@ pub async fn list_accounts(
             a.id, a.household_id, a.owner_user_id, a.visibility,
             a.name, a.type, a.currency, a.opening_balance_minor,
             a.institution, a.last4, a.is_archived, a.created_at, a.updated_at,
-            a.opening_balance_minor + COALESCE(
+            (a.opening_balance_minor + COALESCE(
                 (SELECT SUM(t.amount_minor)
                  FROM transactions t
                  WHERE t.account_id = a.id),
                 0
-            ) AS balance_minor
+            ))::BIGINT AS balance_minor
         FROM accounts a
         WHERE a.household_id = $1
           AND (
@@ -94,12 +94,12 @@ pub async fn get_account(
             a.id, a.household_id, a.owner_user_id, a.visibility,
             a.name, a.type, a.currency, a.opening_balance_minor,
             a.institution, a.last4, a.is_archived, a.created_at, a.updated_at,
-            a.opening_balance_minor + COALESCE(
+            (a.opening_balance_minor + COALESCE(
                 (SELECT SUM(t.amount_minor)
                  FROM transactions t
                  WHERE t.account_id = a.id),
                 0
-            ) AS balance_minor
+            ))::BIGINT AS balance_minor
         FROM accounts a
         WHERE a.id = $1
           AND a.household_id = $2

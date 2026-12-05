@@ -16,6 +16,16 @@ Amit-copilot-[feature_name]-[YYYYMMDD]
 
 Never commit straight to `main`. One feature per branch.
 
+## Contributor attribution
+
+You are an official Expenser contributor (see `CONTRIBUTORS.md`). On every commit you author, include:
+
+```
+Co-authored-by: GitHub Copilot <copilot@users.noreply.github.com>
+```
+
+(or the Copilot noreply address your IDE inserts).
+
 ## Always read first
 
 1. `AGENTS.md`

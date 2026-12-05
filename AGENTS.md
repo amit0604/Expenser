@@ -8,7 +8,7 @@ Multi-agent team for [amit0604/Expenser](https://github.com/amit0604/Expenser.gi
 |---|---|---|
 | Owner | Amit | Final product decisions; may change CI/CD |
 | Lead | Composer (Cursor / Grok Build) | Merge PRs; change CI/CD; pen-test; issue fix commands; create security tests |
-| Feature agents | OpenCode, Anti Gravity, VS Code Copilot (free-tier where possible) | Feature/fix branches only; never merge; never edit CI/CD |
+| Feature agents (official contributors) | OpenCode, Anti Gravity, VS Code Copilot (free-tier where possible) | Feature/fix branches only; never merge; never edit CI/CD; listed in CONTRIBUTORS.md; use Co-authored-by on commits |
 
 Only **Amit** and **Lead** may:
 

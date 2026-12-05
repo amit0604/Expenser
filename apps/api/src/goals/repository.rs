@@ -50,9 +50,13 @@ pub async fn list_goals(
                     FROM transactions t WHERE t.account_id = a.id
                 ),
                 0
-            ) AS current_minor
+            )::BIGINT AS current_minor
         FROM goals g
-        LEFT JOIN accounts a ON a.id = g.account_id
+        LEFT JOIN accounts a
+          ON a.id = g.account_id
+         AND a.household_id = g.household_id
+         AND (a.owner_user_id = $2 OR a.visibility = 'household')
+         AND (g.owner_user_id IS NOT NULL OR a.visibility = 'household')
         WHERE g.household_id = $1
           AND (g.owner_user_id IS NULL OR g.owner_user_id = $2)
         ORDER BY g.created_at ASC
@@ -61,6 +65,30 @@ pub async fn list_goals(
     .bind(household_id)
     .bind(viewer_user_id)
     .fetch_all(pool)
+    .await
+}
+
+/// Fetch one goal the viewer is allowed to see. Used to apply account-link
+/// policy on updates without trusting a client-supplied owner.
+pub async fn get_goal(
+    pool: &PgPool,
+    goal_id: Uuid,
+    household_id: Uuid,
+    viewer_user_id: Uuid,
+) -> Result<Option<GoalRow>, sqlx::Error> {
+    sqlx::query_as::<_, GoalRow>(
+        r#"
+        SELECT *
+        FROM goals
+        WHERE id = $1
+          AND household_id = $2
+          AND (owner_user_id IS NULL OR owner_user_id = $3)
+        "#,
+    )
+    .bind(goal_id)
+    .bind(household_id)
+    .bind(viewer_user_id)
+    .fetch_optional(pool)
     .await
 }
 
@@ -143,18 +171,23 @@ pub async fn delete_goal(
     goal_id: Uuid,
     household_id: Uuid,
     viewer_user_id: Uuid,
+    can_manage_shared: bool,
 ) -> Result<bool, sqlx::Error> {
     let rows = sqlx::query(
         r#"
         DELETE FROM goals
         WHERE id = $1
           AND household_id = $2
-          AND (owner_user_id IS NULL OR owner_user_id = $3)
+          AND (
+            owner_user_id = $3
+            OR (owner_user_id IS NULL AND $4)
+          )
         "#,
     )
     .bind(goal_id)
     .bind(household_id)
     .bind(viewer_user_id)
+    .bind(can_manage_shared)
     .execute(&mut **tx)
     .await?
     .rows_affected();
