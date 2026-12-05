@@ -2,7 +2,7 @@
 
 A private, household-aware personal-finance cockpit for one family first — ledger, dashboard, budgets, goals, CSV import, and demo bank sync — designed to self-host securely.
 
-**Release:** `v0.1.0` family preview (M0–M7). Real bank aggregators, public signup, and email invite/reset are deferred to M8.
+**Release:** `v0.1.0` family preview (M0–M7). M8 public readiness is next (signup, email verify/reset, RLS, Salt Edge IL production, legal pages) — see [docs/milestones/M8.md](./docs/milestones/M8.md).
 
 ![Dashboard](docs/screenshots/dashboard.jpg)
 
@@ -161,6 +161,6 @@ Branch format: `Amit-[model_name]-[feature_name]-[YYYYMMDD]`. Only Amit and the 
 |---|---|---|
 | M0–M6 | Skeleton → bank sync (demo) | ✅ in v0.1.0 |
 | M7 | Self-host release | ✅ in v0.1.0 |
-| M8 | Public readiness | ⬜ next |
+| M8 | Public readiness | 🚧 groundwork — see [docs/milestones/M8.md](./docs/milestones/M8.md) |
 
-See [PLAN.md](./PLAN.md#12-milestones) for definitions of done.
+See [PLAN.md](./PLAN.md#12-milestones) for definitions of done. Board: [docs/orchestration-m8.md](./docs/orchestration-m8.md).

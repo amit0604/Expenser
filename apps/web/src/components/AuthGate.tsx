@@ -22,8 +22,8 @@ export function AuthGate({ children }: Props) {
   // Still waiting for the first check — show nothing (avoids flash).
   if (me.isPending || setup.isPending) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <span className="text-sm text-slate-500">Loading…</span>
+      <div className="min-h-screen bg-canvas flex items-center justify-center">
+        <span className="text-sm text-muted">Loading…</span>
       </div>
     )
   }

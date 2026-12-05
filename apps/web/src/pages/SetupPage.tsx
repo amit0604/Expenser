@@ -25,22 +25,22 @@ function Field({
 }) {
   return (
     <div>
-      <label className="block text-xs font-medium text-slate-300 mb-1.5">
+      <label className="block text-xs font-medium text-ink/80 mb-1.5">
         {label}
       </label>
       {children}
       {error && (
-        <p className="mt-1 text-xs text-red-400">{error}</p>
+        <p className="mt-1 text-xs text-danger">{error}</p>
       )}
     </div>
   )
 }
 
 const inputClass =
-  'w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500/60 transition'
+  'w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-growth/30 focus:border-growth transition'
 
 const selectClass =
-  'w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500/60 transition'
+  'w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-growth/30 focus:border-growth transition'
 
 export function SetupPage({ onDone }: { onDone: () => void }) {
   const setup = useSetup()
@@ -85,33 +85,33 @@ export function SetupPage({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 flex items-center justify-center px-4 py-12">
+    <div className="min-h-screen bg-canvas flex items-center justify-center px-4 py-12">
       <div className="w-full max-w-lg">
         {/* Header */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-emerald-400/10 ring-1 ring-emerald-400/20 mb-4">
-            <span className="text-xl font-bold text-emerald-300">E</span>
+          <div className="inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-growth/10 ring-1 ring-growth/20 mb-4">
+            <span className="text-xl font-bold text-growth">E</span>
           </div>
-          <h1 className="text-2xl font-semibold text-white">Welcome to Expenser</h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <h1 className="font-display text-3xl font-semibold text-ink">Welcome to Expenser</h1>
+          <p className="mt-2 text-sm text-muted">
             Set up your household — this takes about a minute.
           </p>
         </div>
 
         <form
           onSubmit={handleSubmit}
-          className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-5"
+          className="rounded-2xl border border-line bg-panel p-6 space-y-5"
         >
           {/* Global error */}
           {setup.isError && setup.error instanceof ApiError && !setup.error.fields && (
-            <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">
+            <div className="rounded-lg border border-danger/25 bg-danger/5 px-4 py-3 text-sm text-danger">
               {setup.error.message}
             </div>
           )}
 
           {/* Section: Your account */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-slate-500 mb-3">
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted mb-3">
               Your account
             </p>
             <div className="space-y-3">
@@ -151,11 +151,11 @@ export function SetupPage({ onDone }: { onDone: () => void }) {
             </div>
           </div>
 
-          <hr className="border-slate-800" />
+          <hr className="border-line" />
 
           {/* Section: Household */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-slate-500 mb-3">
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted mb-3">
               Household
             </p>
             <div className="space-y-3">
@@ -185,11 +185,11 @@ export function SetupPage({ onDone }: { onDone: () => void }) {
             </div>
           </div>
 
-          <hr className="border-slate-800" />
+          <hr className="border-line" />
 
           {/* Section: Preferences */}
           <div>
-            <p className="text-xs font-semibold uppercase tracking-widest text-slate-500 mb-3">
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted mb-3">
               Money &amp; local
             </p>
             <div className="space-y-3">
@@ -237,17 +237,17 @@ export function SetupPage({ onDone }: { onDone: () => void }) {
             </div>
           </div>
 
-          <div className="flex items-start gap-2 rounded-lg border border-emerald-400/10 bg-emerald-400/5 px-3 py-2.5">
-            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-            <p className="text-xs leading-relaxed text-slate-400">
-              Accounts are <span className="text-emerald-300 font-medium">private by default</span>. Sharing with the household is an explicit, audited action.
+          <div className="flex items-start gap-2 rounded-lg border border-growth/20 bg-growth/5 px-3 py-2.5">
+            <ShieldCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-growth" />
+            <p className="text-xs leading-relaxed text-muted">
+              Accounts are <span className="text-growth font-medium">private by default</span>. Sharing with the household is an explicit, audited action.
             </p>
           </div>
 
           <button
             type="submit"
             disabled={setup.isPending}
-            className="w-full rounded-lg bg-emerald-500 py-2.5 text-sm font-semibold text-white hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed transition"
+            className="w-full rounded-lg bg-forest py-2.5 text-sm font-semibold text-canvas hover:bg-forest-deep disabled:opacity-50 disabled:cursor-not-allowed transition"
           >
             {setup.isPending ? 'Creating…' : 'Create my household'}
           </button>

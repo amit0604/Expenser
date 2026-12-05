@@ -23,10 +23,10 @@ import {
 } from '../lib/localeOptions'
 
 const inputClass =
-  'w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500/60 transition disabled:opacity-50'
+  'w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-ink placeholder:text-muted/70 focus:outline-none focus:ring-2 focus:ring-growth/30 focus:border-growth transition disabled:opacity-50'
 
 const selectClass =
-  'w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500/60 transition disabled:opacity-50'
+  'w-full rounded-lg border border-line bg-panel px-3 py-2 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-growth/30 focus:border-growth transition disabled:opacity-50'
 
 function SectionCard({
   title,
@@ -38,9 +38,9 @@ function SectionCard({
   children: React.ReactNode
 }) {
   return (
-    <div className="rounded-2xl border border-slate-800 bg-slate-900/50 p-5">
-      <h2 className="text-sm font-semibold text-white">{title}</h2>
-      <p className="mt-0.5 text-xs text-slate-400">{description}</p>
+    <div className="rounded-2xl border border-line bg-panel p-5">
+      <h2 className="text-sm font-semibold text-ink">{title}</h2>
+      <p className="mt-0.5 text-xs text-muted">{description}</p>
       <div className="mt-5">{children}</div>
     </div>
   )
@@ -48,9 +48,9 @@ function SectionCard({
 
 function RoleBadge({ role }: { role: Role }) {
   const styles: Record<Role, string> = {
-    owner: 'bg-emerald-400/10 text-emerald-300 ring-emerald-400/20',
+    owner: 'bg-growth/10 text-growth ring-growth/20',
     admin: 'bg-sky-400/10 text-sky-300 ring-sky-400/20',
-    member: 'bg-slate-700/50 text-slate-400 ring-slate-600/30',
+    member: 'bg-canvas-deep text-muted ring-line',
   }
   return (
     <span
@@ -92,18 +92,18 @@ function ProfileSection() {
     >
       <form onSubmit={handleSubmit} className="space-y-3">
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">Display name</label>
+          <label className="block text-xs font-medium text-ink/80 mb-1">Display name</label>
           <input
             className={inputClass}
             value={displayName}
             onChange={(e) => { setDisplayName(e.target.value); setSaved(false) }}
             placeholder="Your name"
           />
-          {errors.displayName && <p className="mt-1 text-xs text-red-400">{errors.displayName}</p>}
+          {errors.displayName && <p className="mt-1 text-xs text-danger">{errors.displayName}</p>}
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Local</label>
+            <label className="block text-xs font-medium text-ink/80 mb-1">Local</label>
             <select
               className={selectClass}
               value={locale}
@@ -116,10 +116,10 @@ function ProfileSection() {
                 <option key={l.value} value={l.value}>{l.label}</option>
               ))}
             </select>
-            {errors.locale && <p className="mt-1 text-xs text-red-400">{errors.locale}</p>}
+            {errors.locale && <p className="mt-1 text-xs text-danger">{errors.locale}</p>}
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Currency</label>
+            <label className="block text-xs font-medium text-ink/80 mb-1">Currency</label>
             <select
               className={selectClass}
               value={currency}
@@ -132,11 +132,11 @@ function ProfileSection() {
                 <option key={c.value} value={c.value}>{c.label}</option>
               ))}
             </select>
-            {errors.currency && <p className="mt-1 text-xs text-red-400">{errors.currency}</p>}
+            {errors.currency && <p className="mt-1 text-xs text-danger">{errors.currency}</p>}
           </div>
         </div>
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">Timezone</label>
+          <label className="block text-xs font-medium text-ink/80 mb-1">Timezone</label>
           <select
             className={selectClass}
             value={timezone}
@@ -149,17 +149,17 @@ function ProfileSection() {
               <option key={tz} value={tz}>{tz === 'Asia/Jerusalem' ? 'Asia/Jerusalem (Israel)' : tz}</option>
             ))}
           </select>
-          {errors.timezone && <p className="mt-1 text-xs text-red-400">{errors.timezone}</p>}
+          {errors.timezone && <p className="mt-1 text-xs text-danger">{errors.timezone}</p>}
         </div>
         <div className="flex items-center gap-3 pt-1">
           <button
             type="submit"
             disabled={updateMe.isPending}
-            className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-400 disabled:opacity-50 transition"
+            className="rounded-lg bg-forest px-4 py-2 text-xs font-semibold text-canvas hover:bg-forest-deep disabled:opacity-50 transition"
           >
             {updateMe.isPending ? 'Saving…' : 'Save profile'}
           </button>
-          {saved && <span className="text-xs text-emerald-400">Saved ✓</span>}
+          {saved && <span className="text-xs text-growth">Saved ✓</span>}
         </div>
       </form>
     </SectionCard>
@@ -208,7 +208,7 @@ function HouseholdSection() {
     >
       <form onSubmit={handleSubmit} className="space-y-3">
         <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1">Name</label>
+          <label className="block text-xs font-medium text-ink/80 mb-1">Name</label>
           <input
             className={inputClass}
             value={name}
@@ -216,11 +216,11 @@ function HouseholdSection() {
             placeholder="Household name"
             disabled={!canEdit}
           />
-          {errors.name && <p className="mt-1 text-xs text-red-400">{errors.name}</p>}
+          {errors.name && <p className="mt-1 text-xs text-danger">{errors.name}</p>}
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Base currency</label>
+            <label className="block text-xs font-medium text-ink/80 mb-1">Base currency</label>
             <select
               className={selectClass}
               value={baseCurrency}
@@ -234,10 +234,10 @@ function HouseholdSection() {
                 <option key={c.value} value={c.value}>{c.label}</option>
               ))}
             </select>
-            {errors.baseCurrency && <p className="mt-1 text-xs text-red-400">{errors.baseCurrency}</p>}
+            {errors.baseCurrency && <p className="mt-1 text-xs text-danger">{errors.baseCurrency}</p>}
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Country</label>
+            <label className="block text-xs font-medium text-ink/80 mb-1">Country</label>
             <select
               className={selectClass}
               value={countryCode || 'IL'}
@@ -251,7 +251,7 @@ function HouseholdSection() {
                 <option key={c.value} value={c.value}>{c.label}</option>
               ))}
             </select>
-            {errors.countryCode && <p className="mt-1 text-xs text-red-400">{errors.countryCode}</p>}
+            {errors.countryCode && <p className="mt-1 text-xs text-danger">{errors.countryCode}</p>}
           </div>
         </div>
         {canEdit && (
@@ -259,11 +259,11 @@ function HouseholdSection() {
             <button
               type="submit"
               disabled={updateHousehold.isPending}
-              className="rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-400 disabled:opacity-50 transition"
+              className="rounded-lg bg-forest px-4 py-2 text-xs font-semibold text-canvas hover:bg-forest-deep disabled:opacity-50 transition"
             >
               {updateHousehold.isPending ? 'Saving…' : 'Save household'}
             </button>
-            {saved && <span className="text-xs text-emerald-400">Saved ✓</span>}
+            {saved && <span className="text-xs text-growth">Saved ✓</span>}
           </div>
         )}
       </form>
@@ -280,22 +280,22 @@ function MemberRow({ member, isSelf }: { member: MemberView; isSelf: boolean }) 
     .toUpperCase()
 
   return (
-    <div className="flex items-center justify-between gap-3 py-3 border-b border-slate-800/60 last:border-0">
+    <div className="flex items-center justify-between gap-3 py-3 border-b border-line last:border-0">
       <div className="flex items-center gap-3">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-800 text-xs font-semibold text-slate-300 ring-1 ring-slate-700">
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-canvas-deep text-xs font-semibold text-ink/80 ring-1 ring-line">
           {initials}
         </span>
         <div>
-          <p className="text-sm font-medium text-slate-200">
+          <p className="text-sm font-medium text-ink">
             {member.displayName}
-            {isSelf && <span className="ml-1.5 text-xs text-slate-500">(you)</span>}
+            {isSelf && <span className="ml-1.5 text-xs text-muted">(you)</span>}
           </p>
           {member.email && (
-            <p className="text-xs text-slate-500">{member.email}</p>
+            <p className="text-xs text-muted">{member.email}</p>
           )}
         </div>
       </div>
-      <div className="flex items-center gap-2 text-xs text-slate-500">
+      <div className="flex items-center gap-2 text-xs text-muted">
         <RoleBadge role={member.role} />
         <span className="hidden sm:block">
           Joined {new Date(member.joinedAt).toLocaleDateString()}
@@ -316,8 +316,8 @@ function MembersSection() {
       title="Members"
       description="Everyone with access to this household workspace."
     >
-      {isPending && <p className="text-sm text-slate-500">Loading members…</p>}
-      {isError && <p className="text-sm text-red-400">Failed to load members.</p>}
+      {isPending && <p className="text-sm text-muted">Loading members…</p>}
+      {isError && <p className="text-sm text-danger">Failed to load members.</p>}
       {data && (
         <div>
           {data.members.map((m) => (
@@ -325,7 +325,7 @@ function MembersSection() {
           ))}
         </div>
       )}
-      <p className="mt-4 text-xs text-slate-600">
+      <p className="mt-4 text-xs text-muted">
         Member invitations arrive in a later milestone.
       </p>
     </SectionCard>
@@ -350,19 +350,19 @@ function SessionRow({
   pending: boolean
 }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-b border-slate-800 py-3 last:border-0">
+    <div className="flex items-start justify-between gap-3 border-b border-line py-3 last:border-0">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
-          <p className="truncate text-sm text-slate-200">
+          <p className="truncate text-sm text-ink">
             {session.userAgent ?? 'Unknown device'}
           </p>
           {session.current && (
-            <span className="shrink-0 rounded-md bg-emerald-400/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 ring-1 ring-emerald-400/20">
+            <span className="shrink-0 rounded-md bg-growth/10 px-2 py-0.5 text-[10px] font-medium text-growth ring-1 ring-growth/20">
               This device
             </span>
           )}
         </div>
-        <p className="mt-1 text-xs text-slate-500">
+        <p className="mt-1 text-xs text-muted">
           {session.ip ?? 'IP hidden'} · last seen {formatWhen(session.lastSeenAt)}
         </p>
       </div>
@@ -370,7 +370,7 @@ function SessionRow({
         type="button"
         disabled={pending}
         onClick={() => onRevoke(session.id)}
-        className="shrink-0 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-red-500/40 hover:text-red-300 disabled:opacity-50 transition"
+        className="shrink-0 rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-ink/80 hover:border-red-500/40 hover:text-danger disabled:opacity-50 transition"
       >
         {session.current ? 'Sign out' : 'Revoke'}
       </button>
@@ -409,8 +409,8 @@ function SessionsSection() {
       title="Active sessions"
       description="Devices signed in to your account. Revoking the current session signs you out."
     >
-      {isPending && <p className="text-sm text-slate-500">Loading sessions…</p>}
-      {isError && <p className="text-sm text-red-400">Failed to load sessions.</p>}
+      {isPending && <p className="text-sm text-muted">Loading sessions…</p>}
+      {isError && <p className="text-sm text-danger">Failed to load sessions.</p>}
       {data && (
         <div>
           {data.map((session) => (
@@ -422,7 +422,7 @@ function SessionsSection() {
             />
           ))}
           {data.length === 0 && (
-            <p className="text-sm text-slate-500">No active sessions.</p>
+            <p className="text-sm text-muted">No active sessions.</p>
           )}
         </div>
       )}
@@ -432,13 +432,13 @@ function SessionsSection() {
             type="button"
             disabled={revokeOthers.isPending || revoke.isPending}
             onClick={handleRevokeOthers}
-            className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-amber-500/40 hover:text-amber-200 disabled:opacity-50 transition"
+            className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium text-ink/80 hover:border-amber-500/40 hover:text-amber-200 disabled:opacity-50 transition"
           >
             {revokeOthers.isPending ? 'Revoking…' : `Revoke ${others} other session${others === 1 ? '' : 's'}`}
           </button>
         </div>
       )}
-      {error && <p className="mt-3 text-xs text-red-400">{error}</p>}
+      {error && <p className="mt-3 text-xs text-danger">{error}</p>}
     </SectionCard>
   )
 }
@@ -447,13 +447,13 @@ export function SettingsPage() {
   return (
     <div>
       <div className="mb-8">
-        <p className="text-xs font-medium uppercase tracking-[0.2em] text-emerald-400">
+        <p className="text-xs font-medium uppercase tracking-[0.2em] text-growth">
           Settings
         </p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight text-white">
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight text-ink">
           Account &amp; household
         </h1>
-        <p className="mt-2 text-sm text-slate-400">
+        <p className="mt-2 text-sm text-muted">
           Manage your profile, household, sessions, and members.
         </p>
       </div>
