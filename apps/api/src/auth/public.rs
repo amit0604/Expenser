@@ -2,12 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use axum::{
-    Json,
-    extract::State,
-    http::StatusCode,
-    response::IntoResponse,
-};
+use axum::{Json, extract::State, http::StatusCode, response::IntoResponse};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use uuid::Uuid;
@@ -121,13 +116,17 @@ pub async fn signup(
 
     let mut transaction = state.db.begin().await?;
 
-    let email_taken: bool = sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM users WHERE email = $1)")
-        .bind(&email)
-        .fetch_one(&mut *transaction)
-        .await?;
+    let email_taken: bool =
+        sqlx::query_scalar("SELECT EXISTS(SELECT 1 FROM users WHERE email = $1)")
+            .bind(&email)
+            .fetch_one(&mut *transaction)
+            .await?;
     if email_taken {
         let mut fields = BTreeMap::new();
-        fields.insert("email", "An account with this email already exists.".to_owned());
+        fields.insert(
+            "email",
+            "An account with this email already exists.".to_owned(),
+        );
         return Err(ApiError::validation(fields));
     }
 

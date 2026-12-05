@@ -213,19 +213,18 @@ impl Config {
             _ => bail!("SALT_EDGE_APP_ID and SALT_EDGE_SECRET must both be set, or both omitted"),
         };
 
-        let enable_public_signup = match value(&lookup, "ENABLE_PUBLIC_SIGNUP").unwrap_or_else(
-            || {
+        let enable_public_signup =
+            match value(&lookup, "ENABLE_PUBLIC_SIGNUP").unwrap_or_else(|| {
                 if production {
                     "false".to_owned()
                 } else {
                     "true".to_owned()
                 }
-            },
-        ) {
-            value if value.eq_ignore_ascii_case("true") || value == "1" => true,
-            value if value.eq_ignore_ascii_case("false") || value == "0" => false,
-            value => bail!("ENABLE_PUBLIC_SIGNUP must be true or false, got {value:?}"),
-        };
+            }) {
+                value if value.eq_ignore_ascii_case("true") || value == "1" => true,
+                value if value.eq_ignore_ascii_case("false") || value == "0" => false,
+                value => bail!("ENABLE_PUBLIC_SIGNUP must be true or false, got {value:?}"),
+            };
 
         Ok(Self {
             bind_addr,
