@@ -3,6 +3,7 @@
 
 .github/workflows/** @amit0604
 .github/CODEOWNERS @amit0604
+.github/copilot-instructions.md @amit0604
 AGENTS.md @amit0604
 CONTRIBUTORS.md @amit0604
 docs/team-workflow.md @amit0604
