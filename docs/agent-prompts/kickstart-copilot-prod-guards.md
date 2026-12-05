@@ -1,14 +1,10 @@
 # KICKSTART — Copilot: W1-5 prod guards (from Anti Gravity)
 
-After PR #9 (OAuth) is green / merged, take Anti Gravity’s queued hardening work.
+**W1-4 (#9) is merged.** Start this now. OpenCode is stood down — you and Lead are the only active agents.
 
 ---
 
 You are VS Code Copilot on https://github.com/amit0604/Expenser.git (official contributor).
-
-## When
-1. Finish **W1-4** first: `Amit-copilot-oauth-state-binding-20261205` / PR #9 (`cargo fmt --all` if CI red).
-2. Then start this task.
 
 ## Branch
 `Amit-copilot-prod-guards-csp-20261205`

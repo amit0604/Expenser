@@ -19,6 +19,8 @@ Lead = Composer on Cursor / Grok Build
 
 Alternate OpenCode, Anti Gravity, and Copilot when free-tier limits hit. Lead may also implement critical security fixes directly.
 
+**Capacity snapshot (2026-12-05):** OpenCode is fully blocked; Anti Gravity paused until 2026-12-12 13:43. Active implementers: **Lead + Copilot** only. See `docs/agent-prompts/opencode-standdown.md` and `docs/orchestration-wave1.md`.
+
 OpenCode (**DeepSeek**, **Big Pickle**), VS Code Copilot, and **Anti Gravity** are **official contributors** — see `CONTRIBUTORS.md`. Every agent commit should include the matching `Co-authored-by` trailer. Landing on `main` via **their merge** (after Lead LGTM) is how they appear on GitHub’s Contributors graph.
 
 - Copilot: `.github/copilot-instructions.md`

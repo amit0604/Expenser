@@ -4,17 +4,24 @@
 **Council:** https://github.com/amit0604/Expenser/issues/6  
 **Alerts:** GitHub only (`@amit0604`)
 
-## Reassignment (2026-12-05 15:04)
+## Capacity (2026-12-05 ~15:30)
 
-Anti Gravity hit **model quota** — its Wave 1 assignments are split to **OpenCode** and **Copilot**. Anti Gravity remains an official contributor but has **no active W1 task** until quota refreshes (or Lead reassigns).
+**Active agents only:** Lead (Composer) + VS Code Copilot.  
+OpenCode is **fully blocked** (DeepSeek → Big Pickle already exhausted) — stand down: `docs/agent-prompts/opencode-standdown.md`.  
+Anti Gravity remains paused until **2026-12-12 13:43** — `docs/agent-prompts/antigravity-standdown.md`.
+
+## Reassignment (2026-12-05 15:04 → updated 15:30)
+
+Anti Gravity hit **model quota** — Wave 1 split to OpenCode + Copilot. OpenCode later hit hard quota; leftovers moved to **Lead**.
 
 | ID | Workstream | Agent slot | Branch | Status |
 |---|---|---|---|---|
-| W1-1 | Household IDOR / UUID integrity | OpenCode / DeepSeek | `Amit-opencode-idor-hardening-20261205` / PR #10 | #10 ✅ merged · #11 CI |
-| W1-2 | Role authorization + SHA-pin CI | Lead (Composer) | `Amit-composer-role-authz-20261205` | PR #8 ✅ merged |
-| W1-3 | Global CSRF + SPA header | **OpenCode + Big Pickle** (DeepSeek quota exhausted) | `Amit-opencode-global-csrf-20261205` | [PR #16](https://github.com/amit0604/Expenser/pull/16) — finish; leave #12 alone |
-| W1-4 | OAuth state binding | **Copilot** | `Amit-copilot-oauth-state-binding-20261205` | PR #9 · finish |
-| W1-5 | Prod guards / rate limits / CSP / error envelope | **Copilot** (after W1-4) | `Amit-copilot-prod-guards-csp-20261205` | **Reassigned from Anti Gravity** |
+| W1-1 | Household IDOR / UUID integrity | OpenCode / DeepSeek | `Amit-opencode-idor-hardening-20261205` / PR #10 | ✅ merged |
+| W1-2 | Role authorization + SHA-pin CI | Lead (Composer) | `Amit-composer-role-authz-20261205` | ✅ #8 merged |
+| W1-3 | Global CSRF + SPA header | OpenCode + Big Pickle | `Amit-opencode-global-csrf-20261205` | ✅ #16 merged |
+| W1-4 | OAuth state binding | Copilot | `Amit-copilot-oauth-state-binding-20261205` | ✅ #9 merged · provider-error redact [PR #25](https://github.com/amit0604/Expenser/pull/25) |
+| W1-5 | Prod guards / rate limits / CSP / error envelope | **Copilot** | `Amit-copilot-prod-guards-csp-20261205` | **START NOW** |
+| W1-BP | Sum-cast + private account UUID leak | **Lead** (was Big Pickle) | `Amit-composer-sum-cast-private-account-20261205` | In progress |
 | W1-6 | Ciphertext versioning / AAD | Lead | TBD | Queued |
 | W1-7 | SHA-pin Actions | Lead | with W1-2 | ✅ in #8 |
 
@@ -22,8 +29,8 @@ Anti Gravity hit **model quota** — its Wave 1 assignments are split to **OpenC
 
 | Agent | File |
 |---|---|
-| OpenCode + Big Pickle (CSRF) | `docs/agent-prompts/kickstart-opencode-bigpickle.md` |
-| Copilot (OAuth then W1-5) | `docs/agent-prompts/kickstart-copilot-now.md` · `docs/agent-prompts/kickstart-copilot-prod-guards.md` |
+| Copilot (W1-5 only) | `docs/agent-prompts/kickstart-copilot-now.md` · `docs/agent-prompts/kickstart-copilot-prod-guards.md` |
+| OpenCode / Big Pickle | **Stand down** — `docs/agent-prompts/opencode-standdown.md` |
 | Anti Gravity | **Stand down W1** — `docs/agent-prompts/antigravity-standdown.md` |
 
 ## Rules
