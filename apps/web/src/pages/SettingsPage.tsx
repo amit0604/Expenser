@@ -88,7 +88,7 @@ function ProfileSection() {
   return (
     <SectionCard
       title="Your profile"
-      description="Display name and locale preferences. Email changes are not supported in v1."
+      description="Display name and local preferences. Email changes are not supported in v1."
     >
       <form onSubmit={handleSubmit} className="space-y-3">
         <div>
@@ -103,7 +103,7 @@ function ProfileSection() {
         </div>
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Locale</label>
+            <label className="block text-xs font-medium text-slate-300 mb-1">Local</label>
             <select
               className={selectClass}
               value={locale}
