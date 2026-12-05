@@ -1,11 +1,23 @@
 # Agent prompts
 
-Copy-paste starters for sibling tools. Lead updates these when assigning the next wave.
+PM (Composer Lead) assigns waves here. Paste into OpenCode / Anti Gravity / VS Code Copilot, or run as Cursor workers.
 
-| File | Tool | First assignment |
+## Active — Wave 1 (v0.1.1 secure baseline)
+
+| File | Slot | Branch |
 |---|---|---|
-| [opencode-first-prompt.md](./opencode-first-prompt.md) | OpenCode | Fail-closed `BANK_TOKEN_KEY` |
-| [antigravity-first-prompt.md](./antigravity-first-prompt.md) | Anti Gravity | Axum 0.8 `/{id}` routes |
-| [copilot-first-prompt.md](./copilot-first-prompt.md) | VS Code Copilot | TOTP login challenge + recovery codes |
+| [wave1-opencode-idor.md](./wave1-opencode-idor.md) | OpenCode | `Amit-opencode-idor-hardening-20261205` |
+| [wave1-antigravity-csrf.md](./wave1-antigravity-csrf.md) | Anti Gravity | `Amit-antigravity-global-csrf-20261205` |
+| [wave1-copilot-oauth.md](./wave1-copilot-oauth.md) | VS Code Copilot | `Amit-copilot-oauth-state-binding-20261205` |
 
-After those PRs merge, Lead will publish the next prompts (IDOR suite, CSRF, OAuth state).
+**Lead (Composer):** role-authorization policy + SHA-pin GitHub Actions (separate branch).
+
+Council tracking: https://github.com/amit0604/Expenser/issues/6
+
+## Archived starters
+
+| File | Tool | Original assignment |
+|---|---|---|
+| [opencode-first-prompt.md](./opencode-first-prompt.md) | OpenCode | Fail-closed keys (done in v0.1.0) |
+| [antigravity-first-prompt.md](./antigravity-first-prompt.md) | Anti Gravity | Axum routes (done in v0.1.0) |
+| [copilot-first-prompt.md](./copilot-first-prompt.md) | Copilot | TOTP baseline (done in v0.1.0) |
