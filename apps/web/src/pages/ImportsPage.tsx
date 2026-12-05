@@ -680,7 +680,7 @@ export function ImportsPage() {
   const [step, setStep] = useState<Step>('upload')
   const [preview, setPreview] = useState<PreviewResponse | null>(null)
   const [previewAccountId, setPreviewAccountId] = useState('')
-  const [previewCurrency, setPreviewCurrency] = useState('USD')
+  const [previewCurrency, setPreviewCurrency] = useState('ILS')
   const [importedCount, setImportedCount] = useState(0)
 
   function handlePreview(response: PreviewResponse, accountId: string, currency: string) {
@@ -726,7 +726,7 @@ export function ImportsPage() {
               <UploadStep
                 accounts={myAccounts.length > 0 ? myAccounts : (accounts ?? [])}
                 profiles={profiles ?? []}
-                defaultCurrency={auth?.household.baseCurrency ?? 'USD'}
+                defaultCurrency={auth?.household.baseCurrency ?? 'ILS'}
                 onPreview={handlePreview}
               />
             )}

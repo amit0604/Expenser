@@ -410,7 +410,7 @@ export function TransactionsPage() {
       {showForm && accounts && (
         <TransactionForm
           accounts={accounts}
-          defaultCurrency={auth?.household.baseCurrency ?? 'USD'}
+          defaultCurrency={auth?.household.baseCurrency ?? 'ILS'}
           onClose={() => setShowForm(false)}
         />
       )}

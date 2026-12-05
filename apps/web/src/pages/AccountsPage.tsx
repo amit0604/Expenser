@@ -350,7 +350,7 @@ export function AccountsPage() {
 
       {showForm && (
         <AccountForm
-          defaultCurrency={auth?.household.baseCurrency ?? 'USD'}
+          defaultCurrency={auth?.household.baseCurrency ?? 'ILS'}
           editing={editing}
           onClose={() => { setShowForm(false); setEditing(undefined) }}
         />
