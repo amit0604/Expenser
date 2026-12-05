@@ -375,11 +375,13 @@ pub async fn login(
                 hashes.remove(index);
                 let hashes_json =
                     serde_json::to_value(&hashes).map_err(|_| ApiError::internal())?;
-                sqlx::query("UPDATE users SET totp_recovery_codes = $1, updated_at = now() WHERE id = $2")
-                    .bind(hashes_json)
-                    .bind(login_user.id)
-                    .execute(&state.db)
-                    .await?;
+                sqlx::query(
+                    "UPDATE users SET totp_recovery_codes = $1, updated_at = now() WHERE id = $2",
+                )
+                .bind(hashes_json)
+                .bind(login_user.id)
+                .execute(&state.db)
+                .await?;
             }
         }
     }
