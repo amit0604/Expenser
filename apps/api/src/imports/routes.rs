@@ -624,6 +624,35 @@ pub async fn commit(
     .await?
     .ok_or_else(ApiError::not_found)?;
 
+    // The batch and the commit must target the same account. Otherwise a caller
+    // could preview for account A and write rows into account B.
+    if batch.account_id != payload.account_id {
+        return Err(ApiError::bad_request(
+            "batch_account_mismatch",
+            "The batch was created for a different account.",
+        ));
+    }
+
+    // Only the member who created the preview may commit it.
+    if let Some(created_by) = batch.created_by
+        && created_by != current.user.id
+    {
+        return Err(ApiError::not_found());
+    }
+
+    // Validate every category before opening the write transaction so a foreign
+    // UUID is rejected up front instead of surfacing as a constraint error.
+    for row in &payload.rows {
+        if let Some(category_id) = row.category_id {
+            crate::household_scope::ensure_category_in_household(
+                &state.db,
+                category_id,
+                current.household.id,
+            )
+            .await?;
+        }
+    }
+
     // Atomic commit: insert all non-duplicate rows in one transaction.
     let mut tx = state.db.begin().await?;
     let mut imported = 0usize;

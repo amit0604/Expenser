@@ -144,6 +144,19 @@ pub async fn create_goal(
         ));
     }
 
+    // Account links must be visible to the creator and, for shared goals,
+    // household-visible so a private balance cannot leak through progress.
+    if let Some(account_id) = payload.account_id {
+        let scope = crate::household_scope::load_account_for_viewer(
+            &state.db,
+            account_id,
+            current.household.id,
+            current.user.id,
+        )
+        .await?;
+        crate::household_scope::ensure_account_link(&scope, !payload.personal)?;
+    }
+
     let owner = if payload.personal {
         Some(current.user.id)
     } else {
@@ -215,6 +228,23 @@ pub async fn update_goal(
             "invalid_status",
             "Invalid goal status.",
         ));
+    }
+
+    // Changing the linked account follows the same visibility policy as
+    // creation. Fetch the goal first so the shared/personal decision comes from
+    // the stored row, not the request.
+    if let Some(Some(account_id)) = payload.account_id {
+        let goal = repository::get_goal(&state.db, goal_id, current.household.id, current.user.id)
+            .await?
+            .ok_or_else(ApiError::not_found)?;
+        let scope = crate::household_scope::load_account_for_viewer(
+            &state.db,
+            account_id,
+            current.household.id,
+            current.user.id,
+        )
+        .await?;
+        crate::household_scope::ensure_account_link(&scope, goal.owner_user_id.is_none())?;
     }
 
     let mut tx = state.db.begin().await?;

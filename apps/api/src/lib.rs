@@ -8,6 +8,7 @@ pub mod dashboard;
 pub mod error;
 pub mod goals;
 pub mod health;
+pub mod household_scope;
 pub mod households;
 pub mod imports;
 pub mod rate_limit;
@@ -80,7 +81,10 @@ pub fn app(state: AppState) -> Router {
         .route("/api/accounts", get(accounts::routes::list_accounts))
         .route("/api/accounts", post(accounts::routes::create_account))
         .route("/api/accounts/{id}", get(accounts::routes::get_account))
-        .route("/api/accounts/{id}", patch(accounts::routes::update_account))
+        .route(
+            "/api/accounts/{id}",
+            patch(accounts::routes::update_account),
+        )
         .route(
             "/api/accounts/{id}/archive",
             post(accounts::routes::archive_account),
@@ -149,7 +153,10 @@ pub fn app(state: AppState) -> Router {
         .route("/api/recurring", get(recurring::routes::list_rules))
         .route("/api/recurring", post(recurring::routes::create_rule))
         .route("/api/recurring/upcoming", get(recurring::routes::upcoming))
-        .route("/api/recurring/{id}", delete(recurring::routes::delete_rule))
+        .route(
+            "/api/recurring/{id}",
+            delete(recurring::routes::delete_rule),
+        )
         // M5: safe-to-spend
         .route(
             "/api/steering/safe-to-spend",
