@@ -1,7 +1,6 @@
 use axum::{extract::FromRequestParts, http::request::Parts};
 use chrono::{DateTime, Duration, Utc};
 use sqlx::PgPool;
-use subtle::ConstantTimeEq;
 use uuid::Uuid;
 
 use crate::{
@@ -9,7 +8,8 @@ use crate::{
     auth::{
         HouseholdRecord, Role, UserRecord,
         client::ClientInfo,
-        session::{CSRF_COOKIE, SESSION_COOKIE, hash_token},
+        csrf,
+        session::{SESSION_COOKIE, hash_token},
     },
     error::ApiError,
 };
@@ -142,9 +142,9 @@ async fn touch_session(pool: &PgPool, session_id: Uuid) -> Result<(), sqlx::Erro
     Ok(())
 }
 
-/// Extractor that enforces the double-submit CSRF check. It is used only on
-/// authenticated mutating handlers, so login/setup remain origin-checked but do
-/// not require a token that does not exist yet.
+/// Extractor form of the double-submit CSRF check. The global
+/// `auth::csrf::enforce_csrf` middleware already guards every mutating route;
+/// handlers that keep this extractor get defense in depth with identical rules.
 pub struct CsrfVerified;
 
 impl FromRequestParts<AppState> for CsrfVerified {
@@ -154,24 +154,7 @@ impl FromRequestParts<AppState> for CsrfVerified {
         parts: &mut Parts,
         _state: &AppState,
     ) -> Result<Self, Self::Rejection> {
-        let jar = axum_extra::extract::cookie::CookieJar::from_headers(&parts.headers);
-        let cookie = jar
-            .get(CSRF_COOKIE)
-            .map(|cookie| cookie.value())
-            .filter(|value| !value.is_empty())
-            .ok_or_else(ApiError::csrf_invalid)?;
-
-        let header = parts
-            .headers
-            .get("x-csrf-token")
-            .and_then(|value| value.to_str().ok())
-            .filter(|value| !value.is_empty())
-            .ok_or_else(ApiError::csrf_invalid)?;
-
-        if cookie.as_bytes().ct_eq(header.as_bytes()).unwrap_u8() != 1 {
-            return Err(ApiError::csrf_invalid());
-        }
-
+        csrf::verify_headers(&parts.headers)?;
         Ok(Self)
     }
 }

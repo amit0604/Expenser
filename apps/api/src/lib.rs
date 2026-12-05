@@ -183,8 +183,10 @@ pub fn app(state: AppState) -> Router {
         )
         .fallback(not_found)
         .with_state(state.clone())
-        // Layers are applied from the inside out: origin checks are innermost
-        // so every response still receives the security and cache headers.
+        // Layers are applied from the inside out: CSRF is innermost, then origin
+        // checks, so every response still receives the security and cache headers
+        // and a foreign origin is rejected before the CSRF token is examined.
+        .layer(middleware::from_fn(auth::csrf::enforce_csrf))
         .layer(middleware::from_fn_with_state(
             state,
             auth::origin::enforce_origin,
@@ -359,5 +361,267 @@ mod tests {
 
         assert_eq!(response.status(), StatusCode::FORBIDDEN);
         assert_eq!(response.headers().get("x-frame-options").unwrap(), "DENY");
+    }
+
+    // ---- CSRF matrix -----------------------------------------------------
+
+    const ORIGIN: &str = "http://localhost:5173";
+    const TOKEN: &str = "csrf-token-value-0123456789abcdefghijklmnop";
+    const ID: &str = "00000000-0000-0000-0000-000000000001";
+
+    /// Every mutating route behind a session. The completeness test below fails
+    /// if a mutating route is added to `app()` without being listed here.
+    const AUTHENTICATED_MUTATING_ROUTES: &[(&str, &str)] = &[
+        ("POST", "/api/auth/logout"),
+        ("POST", "/api/auth/logout-all"),
+        ("POST", "/api/auth/totp/setup"),
+        ("POST", "/api/auth/totp/enable"),
+        ("POST", "/api/auth/totp/disable"),
+        ("PATCH", "/api/me"),
+        ("PATCH", "/api/household"),
+        ("POST", "/api/accounts"),
+        ("PATCH", "/api/accounts/{id}"),
+        ("POST", "/api/accounts/{id}/archive"),
+        ("POST", "/api/transactions"),
+        ("POST", "/api/transactions/transfer"),
+        ("PATCH", "/api/transactions/{id}"),
+        ("DELETE", "/api/transactions/{id}"),
+        ("POST", "/api/imports/profiles"),
+        ("PATCH", "/api/imports/profiles/{id}"),
+        ("DELETE", "/api/imports/profiles/{id}"),
+        ("POST", "/api/imports/preview"),
+        ("POST", "/api/imports/commit"),
+        ("POST", "/api/budgets"),
+        ("DELETE", "/api/budgets/{id}"),
+        ("POST", "/api/goals"),
+        ("PATCH", "/api/goals/{id}"),
+        ("DELETE", "/api/goals/{id}"),
+        ("POST", "/api/recurring"),
+        ("DELETE", "/api/recurring/{id}"),
+        ("POST", "/api/bank-sync/link"),
+        ("POST", "/api/bank-sync/connect"),
+        ("POST", "/api/bank-sync/connections/{id}/sync"),
+        ("DELETE", "/api/bank-sync/connections/{id}"),
+    ];
+
+    /// Pre-session mutating routes: origin-checked, but no CSRF token exists yet.
+    const EXEMPT_MUTATING_ROUTES: &[(&str, &str)] =
+        &[("POST", "/api/setup"), ("POST", "/api/auth/login")];
+
+    fn concrete(path: &str) -> String {
+        path.replace("{id}", ID)
+    }
+
+    /// Send a body-less request and return `(status, error code)`.
+    async fn send(
+        method: &str,
+        path: &str,
+        origin: Option<&str>,
+        cookie: Option<&str>,
+        header: Option<&str>,
+    ) -> (StatusCode, String) {
+        let mut builder = Request::builder()
+            .method(method)
+            .uri(concrete(path))
+            .header("content-type", "application/json");
+        if let Some(origin) = origin {
+            builder = builder.header("origin", origin);
+        }
+        if let Some(cookie) = cookie {
+            builder = builder.header("cookie", cookie);
+        }
+        if let Some(header) = header {
+            builder = builder.header("x-csrf-token", header);
+        }
+
+        let response = app(test_state())
+            .oneshot(builder.body(Body::empty()).expect("request should build"))
+            .await
+            .expect("router should respond");
+        let status = response.status();
+        let bytes = response
+            .into_body()
+            .collect()
+            .await
+            .expect("body should collect")
+            .to_bytes();
+        let code = serde_json::from_slice::<serde_json::Value>(&bytes)
+            .ok()
+            .and_then(|json| json["error"]["code"].as_str().map(str::to_owned))
+            .unwrap_or_default();
+        (status, code)
+    }
+
+    fn csrf_cookie(value: &str) -> String {
+        format!("expenser_csrf={value}")
+    }
+
+    #[tokio::test]
+    async fn csrf_matrix_rejects_missing_and_invalid_tokens_on_every_mutating_route() {
+        let valid_cookie = csrf_cookie(TOKEN);
+        let other_cookie = csrf_cookie("some-other-token-value");
+        let session_only = "expenser_session=abc".to_owned();
+        let legacy_cookie = format!("x-csrf-token={TOKEN}");
+
+        let cases: Vec<(&str, Option<&str>, Option<&str>)> = vec![
+            // missing
+            ("no cookie, no header", None, None),
+            ("session cookie only", Some(session_only.as_str()), None),
+            ("cookie without header", Some(valid_cookie.as_str()), None),
+            ("header without cookie", None, Some(TOKEN)),
+            ("empty cookie and header", Some("expenser_csrf="), Some("")),
+            // invalid
+            (
+                "header does not match cookie",
+                Some(valid_cookie.as_str()),
+                Some("wrong-token"),
+            ),
+            (
+                "cookie does not match header",
+                Some(other_cookie.as_str()),
+                Some(TOKEN),
+            ),
+            (
+                "legacy x-csrf-token cookie name",
+                Some(legacy_cookie.as_str()),
+                Some(TOKEN),
+            ),
+        ];
+
+        for (method, path) in AUTHENTICATED_MUTATING_ROUTES {
+            for (label, cookie, header) in &cases {
+                let (status, code) = send(method, path, Some(ORIGIN), *cookie, *header).await;
+                assert_eq!(
+                    (status, code.as_str()),
+                    (StatusCode::FORBIDDEN, "csrf_invalid"),
+                    "{method} {path} ({label}) must be rejected with csrf_invalid"
+                );
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn csrf_matrix_valid_token_reaches_the_handler() {
+        let cookie = csrf_cookie(TOKEN);
+
+        for (method, path) in AUTHENTICATED_MUTATING_ROUTES {
+            let (status, code) = send(
+                method,
+                path,
+                Some(ORIGIN),
+                Some(cookie.as_str()),
+                Some(TOKEN),
+            )
+            .await;
+            assert_ne!(
+                code, "csrf_invalid",
+                "{method} {path} rejected a valid CSRF token (status {status})"
+            );
+            assert_ne!(
+                code, "invalid_origin",
+                "{method} {path} rejected a valid origin (status {status})"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn csrf_matrix_origin_is_still_checked_before_csrf() {
+        let cookie = csrf_cookie(TOKEN);
+
+        for (method, path) in AUTHENTICATED_MUTATING_ROUTES
+            .iter()
+            .chain(EXEMPT_MUTATING_ROUTES)
+        {
+            for origin in [None, Some("https://evil.example")] {
+                // A perfectly valid CSRF pair must not bypass the Origin check.
+                let (status, code) =
+                    send(method, path, origin, Some(cookie.as_str()), Some(TOKEN)).await;
+                assert_eq!(
+                    (status, code.as_str()),
+                    (StatusCode::FORBIDDEN, "invalid_origin"),
+                    "{method} {path} (origin {origin:?}) must fail the origin check"
+                );
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn csrf_exempt_pre_session_routes_do_not_require_a_token() {
+        for (method, path) in EXEMPT_MUTATING_ROUTES {
+            let (_, code) = send(method, path, Some(ORIGIN), None, None).await;
+            assert_ne!(
+                code, "csrf_invalid",
+                "{method} {path} is pre-session and must not require CSRF"
+            );
+        }
+    }
+
+    #[tokio::test]
+    async fn csrf_is_not_required_for_safe_methods() {
+        let (status, _) = send("GET", "/api/health", None, None, None).await;
+        assert_eq!(status, StatusCode::OK);
+
+        // Authenticated GET routes fail with 401, never csrf_invalid.
+        let (status, code) = send("GET", "/api/accounts", None, None, None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        assert_eq!(code, "unauthenticated");
+    }
+
+    #[tokio::test]
+    async fn csrf_applies_to_unknown_mutating_paths_by_default() {
+        let (status, code) = send("POST", "/api/not-a-route", Some(ORIGIN), None, None).await;
+        assert_eq!(
+            (status, code.as_str()),
+            (StatusCode::FORBIDDEN, "csrf_invalid")
+        );
+    }
+
+    #[test]
+    fn csrf_route_table_covers_every_mutating_route() {
+        // Source-level guard: every mutating `.route(..)` in `app()` must be
+        // listed in the matrix tables above.
+        let source = include_str!("lib.rs");
+        let router = source
+            .split("pub fn app(")
+            .nth(1)
+            .and_then(|rest| rest.split("fn not_found").next())
+            .expect("router source should be present");
+
+        let mut declared: Vec<(String, String)> = Vec::new();
+        let mut path: Option<String> = None;
+        for line in router.lines() {
+            let line = line.trim();
+            if let Some(rest) = line.strip_prefix(".route(\"") {
+                path = rest.split('"').next().map(str::to_owned);
+            } else if line.starts_with('"') && line.ends_with("\",") {
+                path = Some(line.trim_matches(|c| c == '"' || c == ',').to_owned());
+            }
+            if !line.contains("::routes::") {
+                continue;
+            }
+            for (needle, method) in [
+                ("post(", "POST"),
+                ("patch(", "PATCH"),
+                ("put(", "PUT"),
+                ("delete(", "DELETE"),
+            ] {
+                let is_handler = line.starts_with(needle) || line.contains(&format!(" {needle}"));
+                if is_handler && let Some(path) = &path {
+                    declared.push((method.to_owned(), path.clone()));
+                }
+            }
+        }
+
+        assert!(!declared.is_empty(), "no mutating routes were parsed");
+        for (method, path) in declared {
+            let known = AUTHENTICATED_MUTATING_ROUTES
+                .iter()
+                .chain(EXEMPT_MUTATING_ROUTES)
+                .any(|(m, p)| *m == method && *p == path);
+            assert!(
+                known,
+                "{method} {path} is not covered by the CSRF matrix tables"
+            );
+        }
     }
 }
