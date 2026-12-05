@@ -1,25 +1,42 @@
+import { useRouterState } from '@tanstack/react-router'
 import { type AuthPayload, useMe, useSetupStatus } from '../lib/api'
+import {
+  ForgotPasswordPage,
+  ResetPasswordPage,
+  VerifyEmailPage,
+} from '../pages/AuthEmailPages'
+import { LegalPage } from '../pages/LegalPage'
 import { LoginPage } from '../pages/LoginPage'
 import { SetupPage } from '../pages/SetupPage'
+import { SignupPage } from '../pages/SignupPage'
 
 type Props = {
   children: (auth: AuthPayload) => React.ReactNode
 }
 
+const LEGAL: Record<string, 'privacy' | 'terms' | 'security'> = {
+  '/privacy': 'privacy',
+  '/terms': 'terms',
+  '/security': 'security',
+}
+
 /**
  * AuthGate sits above the router outlet and decides what to render:
- *   1. First-run setup (needsSetup = true)  → <SetupPage>
- *   2. Not authenticated                     → <LoginPage>
- *   3. Authenticated                         → children(auth)
- *
- * It shows a minimal loading state while the initial /api/auth/me fetch
- * is in flight so we don't flash the login page on hard reload.
+ *   1. Legal / email flows (public)
+ *   2. First-run setup (needsSetup = true)
+ *   3. Public signup when enabled
+ *   4. Login
+ *   5. Authenticated shell
  */
 export function AuthGate({ children }: Props) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname })
   const setup = useSetupStatus()
   const me = useMe()
 
-  // Still waiting for the first check — show nothing (avoids flash).
+  if (LEGAL[pathname]) {
+    return <LegalPage kind={LEGAL[pathname]} />
+  }
+
   if (me.isPending || setup.isPending) {
     return (
       <div className="min-h-screen bg-canvas flex items-center justify-center">
@@ -28,25 +45,27 @@ export function AuthGate({ children }: Props) {
     )
   }
 
-  // First run: no users exist yet.
   if (setup.data?.needsSetup) {
-    return (
-      <SetupPage
-        onDone={() => {
-          // useSetup already updates the query cache; a re-render will route
-          // us into the authenticated branch automatically.
-        }}
-      />
-    )
+    return <SetupPage onDone={() => undefined} />
   }
 
-  // Not authenticated (401 from /api/auth/me).
   if (!me.data) {
+    if (pathname === '/signup' && setup.data?.publicSignupEnabled) {
+      return <SignupPage onDone={() => undefined} />
+    }
+    if (pathname === '/forgot-password') {
+      return <ForgotPasswordPage />
+    }
+    if (pathname === '/reset-password') {
+      return <ResetPasswordPage />
+    }
+    if (pathname === '/verify-email') {
+      return <VerifyEmailPage />
+    }
     return (
       <LoginPage
-        onDone={() => {
-          // useLogin already sets ['me'] in the cache; re-render picks it up.
-        }}
+        onDone={() => undefined}
+        publicSignupEnabled={Boolean(setup.data?.publicSignupEnabled)}
       />
     )
   }

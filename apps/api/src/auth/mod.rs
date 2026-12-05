@@ -1,8 +1,10 @@
 pub mod client;
 pub mod csrf;
+pub mod email_tokens;
 pub mod extractor;
 pub mod origin;
 pub mod password;
+pub mod public;
 pub mod routes;
 pub mod session;
 

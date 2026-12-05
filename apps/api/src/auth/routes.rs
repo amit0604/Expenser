@@ -92,7 +92,10 @@ pub async fn setup_status(State(state): State<AppState>) -> Result<Json<Value>, 
         .fetch_one(&state.db)
         .await?;
 
-    Ok(Json(json!({ "needsSetup": !exists })))
+    Ok(Json(json!({
+        "needsSetup": !exists,
+        "publicSignupEnabled": state.config.enable_public_signup,
+    })))
 }
 
 pub async fn setup(

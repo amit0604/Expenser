@@ -8,9 +8,11 @@ pub mod dashboard;
 pub mod error;
 pub mod goals;
 pub mod health;
+pub mod household_rls;
 pub mod household_scope;
 pub mod households;
 pub mod imports;
+pub mod mail;
 pub mod rate_limit;
 pub mod recurring;
 pub mod steering;
@@ -44,6 +46,7 @@ pub struct AppState {
     pub rate_limiter: Arc<RateLimiter>,
     /// AES-256-GCM key ring for bank tokens and TOTP secrets (versioned + AAD).
     pub bank_keys: Arc<bank_sync::encryption::KeyRing>,
+    pub mailer: mail::Mailer,
 }
 
 impl AppState {
@@ -53,6 +56,7 @@ impl AppState {
             config: Arc::new(config),
             rate_limiter: Arc::new(RateLimiter::new()),
             bank_keys: Arc::new(bank_keys),
+            mailer: mail::Mailer::Log,
         }
     }
 }
@@ -64,6 +68,16 @@ pub fn app(state: AppState) -> Router {
         .route("/api/setup/status", get(auth::routes::setup_status))
         .route("/api/setup", post(auth::routes::setup))
         .route("/api/auth/login", post(auth::routes::login))
+        .route("/api/auth/signup", post(auth::public::signup))
+        .route("/api/auth/verify-email", post(auth::public::verify_email))
+        .route(
+            "/api/auth/forgot-password",
+            post(auth::public::forgot_password),
+        )
+        .route(
+            "/api/auth/reset-password",
+            post(auth::public::reset_password),
+        )
         .route("/api/auth/me", get(auth::routes::me))
         .route("/api/auth/logout", post(auth::routes::logout))
         .route("/api/auth/logout-all", post(auth::routes::logout_all))
@@ -332,7 +346,9 @@ mod tests {
                 bank_primary_country: "IL".to_owned(),
                 enable_demo_bank_provider: true,
                 salt_edge: None,
+                enable_public_signup: true,
             }),
+            mailer: crate::mail::Mailer::Log,
             rate_limiter: Arc::new(RateLimiter::new()),
             bank_keys: Arc::new(crate::bank_sync::encryption::KeyRing::from_current(
                 [9u8; 32],
@@ -435,8 +451,14 @@ mod tests {
     ];
 
     /// Pre-session mutating routes: origin-checked, but no CSRF token exists yet.
-    const EXEMPT_MUTATING_ROUTES: &[(&str, &str)] =
-        &[("POST", "/api/setup"), ("POST", "/api/auth/login")];
+    const EXEMPT_MUTATING_ROUTES: &[(&str, &str)] = &[
+        ("POST", "/api/setup"),
+        ("POST", "/api/auth/login"),
+        ("POST", "/api/auth/signup"),
+        ("POST", "/api/auth/verify-email"),
+        ("POST", "/api/auth/forgot-password"),
+        ("POST", "/api/auth/reset-password"),
+    ];
 
     fn concrete(path: &str) -> String {
         path.replace("{id}", ID)

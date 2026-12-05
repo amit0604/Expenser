@@ -54,11 +54,13 @@ fn test_state(pool: PgPool) -> AppState {
             bank_primary_country: "IL".to_owned(),
             enable_demo_bank_provider: true,
             salt_edge: None,
+            enable_public_signup: true,
         }),
         rate_limiter: Arc::new(RateLimiter::new()),
         bank_keys: Arc::new(expenser_api::bank_sync::encryption::KeyRing::from_current(
             [9u8; 32],
         )),
+        mailer: expenser_api::mail::Mailer::Log,
     }
 }
 

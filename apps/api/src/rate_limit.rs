@@ -24,6 +24,8 @@ pub struct RateLimiter {
 pub enum Bucket {
     Login,
     Setup,
+    Signup,
+    PasswordReset,
     Totp,
     BankLink,
     BankConnect,
@@ -35,6 +37,8 @@ impl Bucket {
         match self {
             Self::Login => 10,
             Self::Setup => 5,
+            Self::Signup => 5,
+            Self::PasswordReset => 5,
             Self::Totp => 10,
             Self::BankLink => 20,
             Self::BankConnect => 20,
@@ -46,6 +50,8 @@ impl Bucket {
         match self {
             Self::Login => Duration::from_secs(5 * 60),
             Self::Setup => Duration::from_secs(15 * 60),
+            Self::Signup => Duration::from_secs(15 * 60),
+            Self::PasswordReset => Duration::from_secs(15 * 60),
             Self::Totp => Duration::from_secs(5 * 60),
             Self::BankLink => Duration::from_secs(15 * 60),
             Self::BankConnect => Duration::from_secs(15 * 60),
