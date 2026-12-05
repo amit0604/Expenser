@@ -12,7 +12,7 @@ Anti Gravity hit **model quota** — its Wave 1 assignments are split to **OpenC
 |---|---|---|---|---|
 | W1-1 | Household IDOR / UUID integrity | OpenCode / DeepSeek | `Amit-opencode-idor-hardening-20261205` / PR #10 | #10 ✅ merged · #11 CI |
 | W1-2 | Role authorization + SHA-pin CI | Lead (Composer) | `Amit-composer-role-authz-20261205` | PR #8 ✅ merged |
-| W1-3 | Global CSRF + SPA header | **OpenCode** (was Anti Gravity) | `Amit-opencode-global-csrf-20261205` | **Reassigned — start now** |
+| W1-3 | Global CSRF + SPA header | **OpenCode + Big Pickle** (DeepSeek quota exhausted) | `Amit-opencode-global-csrf-20261205` | [PR #16](https://github.com/amit0604/Expenser/pull/16) — finish; leave #12 alone |
 | W1-4 | OAuth state binding | **Copilot** | `Amit-copilot-oauth-state-binding-20261205` | PR #9 · finish |
 | W1-5 | Prod guards / rate limits / CSP / error envelope | **Copilot** (after W1-4) | `Amit-copilot-prod-guards-csp-20261205` | **Reassigned from Anti Gravity** |
 | W1-6 | Ciphertext versioning / AAD | Lead | TBD | Queued |
@@ -22,7 +22,7 @@ Anti Gravity hit **model quota** — its Wave 1 assignments are split to **OpenC
 
 | Agent | File |
 |---|---|
-| OpenCode (CSRF) | `docs/agent-prompts/kickstart-opencode-csrf.md` |
+| OpenCode + Big Pickle (CSRF) | `docs/agent-prompts/kickstart-opencode-bigpickle.md` |
 | Copilot (OAuth then W1-5) | `docs/agent-prompts/kickstart-copilot-now.md` · `docs/agent-prompts/kickstart-copilot-prod-guards.md` |
 | Anti Gravity | **Stand down W1** — `docs/agent-prompts/antigravity-standdown.md` |
 

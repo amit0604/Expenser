@@ -6,7 +6,8 @@ PM (Composer Lead) assigns waves here.
 
 | File | Slot | Assignment |
 |---|---|---|
-| [kickstart-opencode-csrf.md](./kickstart-opencode-csrf.md) | **OpenCode** | W1-3 CSRF (**was Anti Gravity**) |
+| [kickstart-opencode-bigpickle.md](./kickstart-opencode-bigpickle.md) | **OpenCode + Big Pickle** | W1-3 CSRF — finish [PR #16](https://github.com/amit0604/Expenser/pull/16) (DeepSeek limit hit) |
+| [kickstart-opencode-csrf.md](./kickstart-opencode-csrf.md) | OpenCode | W1-3 CSRF spec (superseded by Big Pickle kickstart) |
 | [kickstart-copilot-now.md](./kickstart-copilot-now.md) | **Copilot** | Finish W1-4 OAuth / PR #9 |
 | [kickstart-copilot-prod-guards.md](./kickstart-copilot-prod-guards.md) | **Copilot** | W1-5 prod guards (**was Anti Gravity**) |
 | [antigravity-standdown.md](./antigravity-standdown.md) | Anti Gravity | **Stand down** — quota; no active W1 task |
