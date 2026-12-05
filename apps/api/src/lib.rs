@@ -180,6 +180,14 @@ pub fn app(state: AppState) -> Router {
             "/api/bank-sync/connections/{id}/jobs",
             get(bank_sync::routes::list_sync_jobs),
         )
+        .route(
+            "/api/bank-sync/providers",
+            get(bank_sync::routes::list_providers),
+        )
+        .route(
+            "/api/bank-sync/callback",
+            get(bank_sync::routes::oauth_callback),
+        )
         .route("/api/bank-sync/link", post(bank_sync::routes::link))
         .route("/api/bank-sync/connect", post(bank_sync::routes::connect))
         .route(
@@ -321,6 +329,9 @@ mod tests {
                 base_url: "http://localhost:8081".to_owned(),
                 environment: Environment::Development,
                 trusted_proxy_cidrs: Vec::new(),
+                bank_primary_country: "IL".to_owned(),
+                enable_demo_bank_provider: true,
+                salt_edge: None,
             }),
             rate_limiter: Arc::new(RateLimiter::new()),
             bank_keys: Arc::new(crate::bank_sync::encryption::KeyRing::from_current(
@@ -420,6 +431,7 @@ mod tests {
         ("POST", "/api/bank-sync/connect"),
         ("POST", "/api/bank-sync/connections/{id}/sync"),
         ("DELETE", "/api/bank-sync/connections/{id}"),
+        // GET /api/bank-sync/providers and /callback are non-mutating.
     ];
 
     /// Pre-session mutating routes: origin-checked, but no CSRF token exists yet.

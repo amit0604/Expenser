@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   useBankConnections,
+  useBankProviders,
   useSyncJobs,
   useSyncNow,
   useRevokeConnection,
   useLinkBank,
-  csrfHeaders,
+  useConnectBank,
   type BankConnection,
   type SyncJob,
 } from '../lib/api'
@@ -139,35 +140,40 @@ function ConnectionCard({ conn, onHistory }: { conn: BankConnection; onHistory: 
 }
 
 // ---------------------------------------------------------------------------
-// Connect modal (stub provider — no real OAuth needed)
+// Connect modal
 // ---------------------------------------------------------------------------
 
 function ConnectModal({ onClose }: { onClose: () => void }) {
-  const [provider, setProvider] = useState('stub')
+  const { data: providers = [], isLoading } = useBankProviders()
+  const [provider, setProvider] = useState('')
   const link = useLinkBank()
+  const connect = useConnectBank()
+
+  useEffect(() => {
+    if (!provider && providers.length > 0) {
+      setProvider(providers[0].id)
+    }
+  }, [providers, provider])
 
   function handleConnect(e: React.FormEvent) {
     e.preventDefault()
-    // For the stub provider, the link endpoint returns a redirect_url that
-    // already contains code+state. We parse them and immediately POST to /connect.
+    const meta = providers.find((p) => p.id === provider)
     link.mutate(provider, {
       onSuccess: (data) => {
-        // Parse code and state out of the redirect URL.
+        if (meta?.requiresRedirect) {
+          window.location.assign(data.redirectUrl)
+          return
+        }
+        // Stub: redirect URL already carries code+state — complete without leaving the SPA.
         const url = new URL(data.redirectUrl)
         const code = url.searchParams.get('code') ?? ''
         const state = url.searchParams.get('state') ?? data.state
-        // We can't redirect since it's the stub — directly POST connect.
-        fetch('/api/bank-sync/connect', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
-          body: JSON.stringify({ provider, code, state }),
-          credentials: 'include',
-        }).then(async res => {
-          if (!res.ok) throw new Error(await res.text())
-          onClose()
-        }).catch(err => {
-          console.error(err)
-        })
+        connect.mutate(
+          { provider, code, state },
+          {
+            onSuccess: () => onClose(),
+          },
+        )
       },
     })
   }
@@ -177,19 +183,40 @@ function ConnectModal({ onClose }: { onClose: () => void }) {
       <form onSubmit={handleConnect} style={{ background: '#fff', borderRadius: 8, padding: 24, minWidth: 360, display: 'flex', flexDirection: 'column', gap: 14 }}>
         <h2 style={{ margin: 0, fontSize: 18 }}>Connect a bank</h2>
         <p style={{ margin: 0, fontSize: 13, color: '#57606a' }}>
-          Connect your bank to automatically import transactions. Currently only the <strong>stub</strong> provider is available (development mode).
+          First live region is <strong>Israel (IL)</strong> via Salt Edge when credentials are configured.
+          Demo mode stays available for local testing.
         </p>
         <label style={{ display: 'flex', flexDirection: 'column', gap: 4, fontSize: 14 }}>
           Provider
-          <select value={provider} onChange={e => setProvider(e.target.value)} style={{ padding: '6px 8px', border: '1px solid #e5e7eb', borderRadius: 4 }}>
-            <option value="stub">Stub (development)</option>
+          <select
+            value={provider}
+            onChange={(e) => setProvider(e.target.value)}
+            disabled={isLoading || providers.length === 0}
+            style={{ padding: '6px 8px', border: '1px solid #e5e7eb', borderRadius: 4 }}
+          >
+            {providers.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
           </select>
         </label>
-        {link.isError && <p style={{ color: '#ef4444', margin: 0, fontSize: 13 }}>Connection failed. Try again.</p>}
+        {(link.isError || connect.isError) && (
+          <p style={{ color: '#ef4444', margin: 0, fontSize: 13 }}>Connection failed. Try again.</p>
+        )}
+        {providers.length === 0 && !isLoading && (
+          <p style={{ color: '#92400e', margin: 0, fontSize: 13 }}>
+            No providers enabled. Set <code>ENABLE_DEMO_BANK_PROVIDER=true</code> and/or Salt Edge secrets.
+          </p>
+        )}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
           <button type="button" onClick={onClose} style={{ padding: '6px 14px', border: '1px solid #e5e7eb', borderRadius: 4, background: '#fff', cursor: 'pointer' }}>Cancel</button>
-          <button type="submit" disabled={link.isPending} style={{ padding: '6px 14px', background: '#3b82d4', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
-            {link.isPending ? 'Connecting…' : 'Connect'}
+          <button
+            type="submit"
+            disabled={link.isPending || connect.isPending || !provider}
+            style={{ padding: '6px 14px', background: '#3b82d4', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer' }}
+          >
+            {link.isPending || connect.isPending ? 'Connecting…' : 'Connect'}
           </button>
         </div>
       </form>
@@ -203,8 +230,35 @@ function ConnectModal({ onClose }: { onClose: () => void }) {
 
 export function BankSyncPage() {
   const { data: connections, isLoading, error } = useBankConnections()
+  const { data: providers = [] } = useBankProviders()
+  const connect = useConnectBank()
   const [showConnect, setShowConnect] = useState(false)
   const [historyConn, setHistoryConn] = useState<BankConnection | null>(null)
+  const [oauthNote, setOauthNote] = useState<string | null>(null)
+
+  // Complete Salt Edge (or other redirect) return: /bank-sync?code=&state=&provider=
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const code = params.get('code')
+    const state = params.get('state')
+    const provider = params.get('provider') ?? 'saltedge'
+    if (!code || !state) return
+    connect.mutate(
+      { provider, code, state },
+      {
+        onSuccess: () => {
+          setOauthNote('Bank connected.')
+          window.history.replaceState({}, '', '/bank-sync')
+        },
+        onError: () => {
+          setOauthNote('Could not finish bank linking. Try again.')
+          window.history.replaceState({}, '', '/bank-sync')
+        },
+      },
+    )
+  }, [])
+
+  const hasLive = providers.some((p) => p.kind === 'aggregator')
 
   return (
     <div style={{ padding: '24px 32px', maxWidth: 820 }}>
@@ -222,8 +276,15 @@ export function BankSyncPage() {
       </div>
 
       <div style={{ background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 6, padding: '10px 14px', marginBottom: 20, fontSize: 13, color: '#92400e' }}>
-        <strong>Development mode:</strong> Only the <code>stub</code> provider is available. It generates fake transactions. Real aggregator support (Plaid, Tink, TrueLayer) will be configured by region during production onboarding.
+        <strong>Wave 2:</strong> First region is <strong>IL</strong> via <strong>Salt Edge</strong>
+        {hasLive ? ' (credentials detected).' : ' — add SALT_EDGE_APP_ID / SALT_EDGE_SECRET to enable live linking.'}
+        {' '}Demo stub remains for local/CI. See <code>docs/bank-providers.md</code>.
       </div>
+      {oauthNote && (
+        <div style={{ background: '#eff6ff', border: '1px solid #93c5fd', borderRadius: 6, padding: '10px 14px', marginBottom: 20, fontSize: 13 }}>
+          {oauthNote}
+        </div>
+      )}
 
       {isLoading && <p style={{ color: '#57606a' }}>Loading…</p>}
       {error && <p style={{ color: '#ef4444' }}>Failed to load connections.</p>}

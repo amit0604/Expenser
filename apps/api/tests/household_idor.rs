@@ -51,6 +51,9 @@ fn test_state(pool: PgPool) -> AppState {
             base_url: "http://localhost:8081".to_owned(),
             environment: expenser_api::config::Environment::Development,
             trusted_proxy_cidrs: Vec::new(),
+            bank_primary_country: "IL".to_owned(),
+            enable_demo_bank_provider: true,
+            salt_edge: None,
         }),
         rate_limiter: Arc::new(RateLimiter::new()),
         bank_keys: Arc::new(expenser_api::bank_sync::encryption::KeyRing::from_current(

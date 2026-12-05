@@ -21,11 +21,13 @@ use super::{
     encryption, oauth_state,
     provider::{BankProvider as _, StubProvider, TokenBundle},
     repository,
+    salt_edge::SaltEdgeProvider,
 };
 use crate::{
     AppState,
     audit::{self, AuditEntry},
     auth::CurrentUser,
+    config::Config,
     error::ApiError,
     validation::JsonBody,
 };
@@ -38,6 +40,7 @@ use crate::{
 /// issues with async methods.
 enum Provider {
     Stub(StubProvider),
+    SaltEdge(SaltEdgeProvider),
 }
 
 const PROVIDER_ERROR_MESSAGE: &str =
@@ -53,12 +56,25 @@ fn provider_failure(operation: &'static str, error: &str) -> ApiError {
 }
 
 impl Provider {
-    fn new(name: &str) -> Result<Self, ApiError> {
+    fn new(name: &str, config: &Config, household_id: Uuid) -> Result<Self, ApiError> {
         match name {
-            "stub" => Ok(Self::Stub(StubProvider)),
+            "stub" if config.enable_demo_bank_provider => Ok(Self::Stub(StubProvider)),
+            "stub" => Err(ApiError::bad_request(
+                "provider_disabled",
+                "The demo bank provider is disabled.",
+            )),
+            "saltedge" => {
+                let Some(creds) = config.salt_edge.clone() else {
+                    return Err(ApiError::bad_request(
+                        "provider_not_configured",
+                        "Salt Edge is not configured. Set SALT_EDGE_APP_ID and SALT_EDGE_SECRET.",
+                    ));
+                };
+                Ok(Self::SaltEdge(SaltEdgeProvider::new(creds, household_id)))
+            }
             _ => Err(ApiError::bad_request(
                 "unknown_provider",
-                "Unknown bank provider. Supported: stub.",
+                "Unknown bank provider.",
             )),
         }
     }
@@ -66,6 +82,7 @@ impl Provider {
     async fn link_url(&self, redirect_uri: &str, state: &str) -> Result<String, String> {
         match self {
             Self::Stub(p) => p.link_url(redirect_uri, state).await,
+            Self::SaltEdge(p) => p.link_url(redirect_uri, state).await,
         }
     }
 
@@ -77,6 +94,7 @@ impl Provider {
     ) -> Result<TokenBundle, String> {
         match self {
             Self::Stub(p) => p.exchange_code(code, state, redirect_uri).await,
+            Self::SaltEdge(p) => p.exchange_code(code, state, redirect_uri).await,
         }
     }
 
@@ -87,12 +105,14 @@ impl Provider {
     ) -> Result<(Vec<super::provider::ProviderTransaction>, String), String> {
         match self {
             Self::Stub(p) => p.sync(token_bundle, cursor).await,
+            Self::SaltEdge(p) => p.sync(token_bundle, cursor).await,
         }
     }
 
     async fn revoke(&self, token_bundle: &TokenBundle) -> Result<(), String> {
         match self {
             Self::Stub(p) => p.revoke(token_bundle).await,
+            Self::SaltEdge(p) => p.revoke(token_bundle).await,
         }
     }
 }
@@ -178,6 +198,82 @@ pub async fn list_sync_jobs(
     ))
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderInfo {
+    pub id: String,
+    pub label: String,
+    pub kind: String,
+    pub countries: Vec<String>,
+    pub requires_redirect: bool,
+}
+
+/// List bank providers available in this deployment.
+pub async fn list_providers(
+    State(state): State<AppState>,
+    _current: CurrentUser,
+) -> Result<Json<Vec<ProviderInfo>>, ApiError> {
+    let mut out = Vec::new();
+    if state.config.enable_demo_bank_provider {
+        out.push(ProviderInfo {
+            id: "stub".into(),
+            label: "Demo bank (fake data)".into(),
+            kind: "demo".into(),
+            countries: vec!["*".into()],
+            requires_redirect: false,
+        });
+    }
+    if state.config.salt_edge_enabled() {
+        out.push(ProviderInfo {
+            id: "saltedge".into(),
+            label: "Salt Edge (Israel)".into(),
+            kind: "aggregator".into(),
+            countries: vec![state.config.bank_primary_country.clone()],
+            requires_redirect: true,
+        });
+    }
+    Ok(Json(out))
+}
+
+/// Salt Edge / OAuth return landing. Forwards connection id + state to the SPA.
+pub async fn oauth_callback(
+    axum::extract::Query(query): axum::extract::Query<std::collections::HashMap<String, String>>,
+    State(state): State<AppState>,
+) -> axum::response::Redirect {
+    let mut target = format!("{}/bank-sync", state.config.app_origin);
+    let mut params = vec![];
+    if let Some(state_val) = query.get("state") {
+        params.push(format!("state={}", urlencoding_path(state_val)));
+    }
+    // Salt Edge may return connection_id; map it to `code` for /connect.
+    if let Some(connection_id) = query.get("connection_id").or_else(|| query.get("code")) {
+        params.push(format!("code={}", urlencoding_path(connection_id)));
+    }
+    if let Some(provider) = query.get("provider") {
+        params.push(format!("provider={}", urlencoding_path(provider)));
+    } else {
+        params.push("provider=saltedge".to_owned());
+    }
+    if !params.is_empty() {
+        target.push('?');
+        target.push_str(&params.join("&"));
+    }
+    axum::response::Redirect::temporary(&target)
+}
+
+fn urlencoding_path(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    for b in value.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(b as char)
+            }
+            _ => out.push_str(&format!("%{b:02X}")),
+        }
+    }
+    out
+}
+
 /// Begin the OAuth link flow — returns a redirect URL.
 pub async fn link(
     State(state): State<AppState>,
@@ -192,7 +288,7 @@ pub async fn link(
         return Err(ApiError::rate_limited(retry_after));
     }
 
-    let provider = Provider::new(&payload.provider)?;
+    let provider = Provider::new(&payload.provider, &state.config, current.household.id)?;
     let oauth_state = oauth_state::issue(&state.db, binding(&current, &payload.provider)).await?;
     let redirect_url = provider
         .link_url(&redirect_uri(&state), &oauth_state)
@@ -218,7 +314,7 @@ pub async fn connect(
         return Err(ApiError::rate_limited(retry_after));
     }
 
-    let provider = Provider::new(&payload.provider)?;
+    let provider = Provider::new(&payload.provider, &state.config, current.household.id)?;
 
     // The state must have been issued to *this* session/user/household for
     // *this* provider, be unexpired, and is spent here (single use). Reasons are
@@ -302,7 +398,7 @@ pub async fn sync_now(
     let token_bundle: TokenBundle = serde_json::from_slice(&token_json)
         .map_err(|_| ApiError::bad_request("invalid_token", "Could not parse token bundle."))?;
 
-    let provider = Provider::new(&conn.provider)?;
+    let provider = Provider::new(&conn.provider, &state.config, current.household.id)?;
 
     // Create a sync job record.
     let job = repository::create_sync_job(
@@ -448,7 +544,7 @@ pub async fn revoke(
         &conn.token_enc,
         encryption::Aad::bank_token(conn.owner_user_id, conn.household_id),
     ) && let Ok(token_bundle) = serde_json::from_slice::<TokenBundle>(&token_json)
-        && let Ok(provider) = Provider::new(&conn.provider)
+        && let Ok(provider) = Provider::new(&conn.provider, &state.config, current.household.id)
     {
         let _ = provider.revoke(&token_bundle).await;
     }
