@@ -144,6 +144,14 @@ pub async fn create_goal(
         ));
     }
 
+    crate::scope::require_visible_account_opt(
+        &state.db,
+        payload.account_id,
+        current.household.id,
+        current.user.id,
+    )
+    .await?;
+
     let owner = if payload.personal {
         Some(current.user.id)
     } else {
@@ -215,6 +223,16 @@ pub async fn update_goal(
             "invalid_status",
             "Invalid goal status.",
         ));
+    }
+
+    if let Some(Some(account_id)) = payload.account_id {
+        crate::scope::require_visible_account(
+            &state.db,
+            account_id,
+            current.household.id,
+            current.user.id,
+        )
+        .await?;
     }
 
     let mut tx = state.db.begin().await?;

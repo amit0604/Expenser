@@ -151,6 +151,16 @@ pub async fn create_rule(
         ));
     }
 
+    crate::scope::require_visible_account_opt(
+        &state.db,
+        payload.account_id,
+        current.household.id,
+        current.user.id,
+    )
+    .await?;
+    crate::scope::require_category_opt(&state.db, payload.category_id, current.household.id)
+        .await?;
+
     let owner = if payload.personal {
         Some(current.user.id)
     } else {

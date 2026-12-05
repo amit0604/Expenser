@@ -42,17 +42,21 @@ pub async fn list_goals(
         r#"
         SELECT
             g.id, g.household_id, g.owner_user_id, g.name,
-            g.target_minor, g.target_date, g.account_id, g.status,
+            g.target_minor, g.target_date, a.id AS account_id, g.status,
             g.created_at, g.updated_at,
             COALESCE(
                 a.opening_balance_minor + (
-                    SELECT COALESCE(SUM(t.amount_minor), 0)
+                    SELECT COALESCE(SUM(t.amount_minor), 0)::BIGINT
                     FROM transactions t WHERE t.account_id = a.id
                 ),
                 0
-            ) AS current_minor
+            )::BIGINT AS current_minor
         FROM goals g
+        -- Linked account only counts when the viewer may see it; otherwise the
+        -- goal shows no account and zero progress (no private-balance leak).
         LEFT JOIN accounts a ON a.id = g.account_id
+            AND a.household_id = g.household_id
+            AND (a.owner_user_id = $2 OR a.visibility = 'household')
         WHERE g.household_id = $1
           AND (g.owner_user_id IS NULL OR g.owner_user_id = $2)
         ORDER BY g.created_at ASC

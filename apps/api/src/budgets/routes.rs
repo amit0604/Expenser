@@ -126,6 +126,8 @@ pub async fn upsert_budget(
             "Limit must be a positive amount.",
         ));
     }
+    crate::scope::require_categories(&state.db, &[payload.category_id], current.household.id)
+        .await?;
     let month_start =
         NaiveDate::from_ymd_opt(payload.period_month.year(), payload.period_month.month(), 1)
             .unwrap_or(payload.period_month);

@@ -229,6 +229,8 @@ pub async fn create_transaction(
     if account.is_none() {
         return Err(ApiError::not_found());
     }
+    crate::scope::require_category_opt(&state.db, payload.category_id, current.household.id)
+        .await?;
 
     let mut transaction = state.db.begin().await?;
     let row = repository::create_transaction(
@@ -391,6 +393,10 @@ pub async fn update_transaction(
             "no_changes",
             "Provide at least one field.",
         ));
+    }
+
+    if let Some(Some(category_id)) = payload.category_id {
+        crate::scope::require_categories(&state.db, &[category_id], current.household.id).await?;
     }
 
     let mut tx = state.db.begin().await?;

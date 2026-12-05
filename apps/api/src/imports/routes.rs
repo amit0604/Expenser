@@ -286,7 +286,7 @@ pub async fn list_batches(
     State(state): State<AppState>,
     current: CurrentUser,
 ) -> Result<Json<Vec<BatchView>>, ApiError> {
-    let rows = repository::list_batches(&state.db, current.household.id).await?;
+    let rows = repository::list_batches(&state.db, current.household.id, current.user.id).await?;
     Ok(Json(rows.into_iter().map(BatchView::from).collect()))
 }
 
@@ -371,14 +371,19 @@ pub async fn preview(
     .ok_or_else(ApiError::not_found)?;
 
     // Load profile if provided.
-    let profile = if let Some(pid_str) = &profile_id_str {
-        if let Ok(pid) = pid_str.parse::<Uuid>() {
-            repository::get_profile(&state.db, pid, current.household.id).await?
-        } else {
-            None
+    // An unknown or foreign profile id is rejected (never silently ignored).
+    let profile = match profile_id_str.as_deref().map(str::trim) {
+        None | Some("") => None,
+        Some(pid_str) => {
+            let pid = pid_str.parse::<Uuid>().map_err(|_| {
+                ApiError::bad_request("invalid_profile_id", "profile_id must be a UUID.")
+            })?;
+            Some(
+                repository::get_profile(&state.db, pid, current.household.id)
+                    .await?
+                    .ok_or_else(ApiError::not_found)?,
+            )
         }
-    } else {
-        None
     };
 
     // Resolve parse settings: explicit field > profile > defaults.
@@ -602,10 +607,23 @@ pub async fn commit(
     current: CurrentUser,
     JsonBody(payload): JsonBody<CommitImportRequest>,
 ) -> Result<Json<CommitResponse>, ApiError> {
-    // Verify batch belongs to this household.
-    let batch = repository::get_batch(&state.db, payload.batch_id, current.household.id)
-        .await?
-        .ok_or_else(ApiError::not_found)?;
+    // Verify batch belongs to this household and targets a visible account.
+    let batch = repository::get_batch(
+        &state.db,
+        payload.batch_id,
+        current.household.id,
+        current.user.id,
+    )
+    .await?
+    .ok_or_else(ApiError::not_found)?;
+
+    // The batch was previewed against one account; never let a commit retarget it.
+    if batch.account_id != payload.account_id {
+        return Err(ApiError::bad_request(
+            "account_mismatch",
+            "The account does not match the previewed import batch.",
+        ));
+    }
 
     if batch.status == "committed" {
         return Err(ApiError::bad_request(
@@ -623,6 +641,10 @@ pub async fn commit(
     )
     .await?
     .ok_or_else(ApiError::not_found)?;
+
+    // Every row category must belong to this household.
+    let category_ids: Vec<Uuid> = payload.rows.iter().filter_map(|r| r.category_id).collect();
+    crate::scope::require_categories(&state.db, &category_ids, current.household.id).await?;
 
     // Atomic commit: insert all non-duplicate rows in one transaction.
     let mut tx = state.db.begin().await?;

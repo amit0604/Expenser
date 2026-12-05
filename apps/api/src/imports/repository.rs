@@ -205,36 +205,47 @@ pub async fn update_batch_status(
     Ok(())
 }
 
+/// Batches whose target account is visible to the viewer.
 pub async fn list_batches(
     pool: &PgPool,
     household_id: Uuid,
+    viewer_user_id: Uuid,
 ) -> Result<Vec<ImportBatchRow>, sqlx::Error> {
     sqlx::query_as::<_, ImportBatchRow>(
         r#"
-        SELECT * FROM import_batches
-        WHERE household_id = $1
-        ORDER BY created_at DESC
+        SELECT b.* FROM import_batches b
+        JOIN accounts a ON a.id = b.account_id AND a.household_id = b.household_id
+        WHERE b.household_id = $1
+          AND (a.owner_user_id = $2 OR a.visibility = 'household')
+        ORDER BY b.created_at DESC
         LIMIT 50
         "#,
     )
     .bind(household_id)
+    .bind(viewer_user_id)
     .fetch_all(pool)
     .await
 }
 
+/// A batch is only returned when its target account is visible to the viewer.
 pub async fn get_batch(
     pool: &PgPool,
     batch_id: Uuid,
     household_id: Uuid,
+    viewer_user_id: Uuid,
 ) -> Result<Option<ImportBatchRow>, sqlx::Error> {
     sqlx::query_as::<_, ImportBatchRow>(
         r#"
-        SELECT * FROM import_batches
-        WHERE id = $1 AND household_id = $2
+        SELECT b.* FROM import_batches b
+        JOIN accounts a ON a.id = b.account_id AND a.household_id = b.household_id
+        WHERE b.id = $1
+          AND b.household_id = $2
+          AND (a.owner_user_id = $3 OR a.visibility = 'household')
         "#,
     )
     .bind(batch_id)
     .bind(household_id)
+    .bind(viewer_user_id)
     .fetch_optional(pool)
     .await
 }

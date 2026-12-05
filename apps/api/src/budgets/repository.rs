@@ -51,12 +51,20 @@ pub async fn list_budgets(
                      AND t.amount_minor < 0
                      AND t.transfer_group_id IS NULL
                 THEN t.amount_minor ELSE 0 END
-            )), 0) AS spent_minor,
+            )), 0)::BIGINT AS spent_minor,
             b.created_at, b.updated_at
         FROM budgets b
         JOIN categories c ON c.id = b.category_id
         LEFT JOIN transactions t ON t.category_id = b.category_id
             AND t.household_id = b.household_id
+            -- Only count spend from accounts the viewer may see, so budgets
+            -- never leak other members' private-account activity.
+            AND EXISTS (
+                SELECT 1 FROM accounts ta
+                WHERE ta.id = t.account_id
+                  AND ta.household_id = b.household_id
+                  AND (ta.owner_user_id = $2 OR ta.visibility = 'household')
+            )
         WHERE b.household_id = $1
           AND b.period_month = $3
           AND (b.owner_user_id IS NULL OR b.owner_user_id = $2)
