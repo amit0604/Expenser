@@ -1,5 +1,12 @@
 import { useState } from 'react'
-import { useBudgets, useUpsertBudget, useDeleteBudget, type Budget, type UpsertBudgetRequest } from '../lib/api'
+import {
+  useBudgets,
+  useDeleteBudget,
+  useMe,
+  useUpsertBudget,
+  type Budget,
+  type UpsertBudgetRequest,
+} from '../lib/api'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -152,8 +159,8 @@ export function BudgetsPage() {
   const { data: budgets, isLoading, error } = useBudgets(`${period}-01`)
   const [modal, setModal] = useState<'add' | Budget | null>(null)
 
-  // Approximate currency from first budget or fall back to 'USD'.
-  const currency = 'USD'
+  const { data: auth } = useMe()
+  const currency = auth?.household.baseCurrency ?? 'ILS'
 
   return (
     <div style={{ padding: '24px 32px', maxWidth: 820 }}>

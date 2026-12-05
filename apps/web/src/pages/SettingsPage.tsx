@@ -12,9 +12,21 @@ import {
   useUpdateHousehold,
   useUpdateMe,
 } from '../lib/api'
+import {
+  COUNTRIES,
+  CURRENCIES,
+  DEFAULT_CURRENCY,
+  DEFAULT_LOCALE,
+  DEFAULT_TIMEZONE,
+  LOCALES,
+  TIMEZONES,
+} from '../lib/localeOptions'
 
 const inputClass =
   'w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500/60 transition disabled:opacity-50'
+
+const selectClass =
+  'w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500/60 transition disabled:opacity-50'
 
 function SectionCard({
   title,
@@ -53,9 +65,9 @@ function ProfileSection() {
   const { data: auth } = useMe()
   const updateMe = useUpdateMe()
   const [displayName, setDisplayName] = useState(auth?.user.displayName ?? '')
-  const [locale, setLocale] = useState(auth?.user.locale ?? '')
-  const [timezone, setTimezone] = useState(auth?.user.timezone ?? '')
-  const [currency, setCurrency] = useState(auth?.user.currency ?? '')
+  const [locale, setLocale] = useState(auth?.user.locale ?? DEFAULT_LOCALE)
+  const [timezone, setTimezone] = useState(auth?.user.timezone ?? DEFAULT_TIMEZONE)
+  const [currency, setCurrency] = useState(auth?.user.currency ?? DEFAULT_CURRENCY)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saved, setSaved] = useState(false)
 
@@ -92,18 +104,51 @@ function ProfileSection() {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">Locale</label>
-            <input className={inputClass} value={locale} onChange={(e) => { setLocale(e.target.value); setSaved(false) }} placeholder="e.g. en-US" />
+            <select
+              className={selectClass}
+              value={locale}
+              onChange={(e) => { setLocale(e.target.value); setSaved(false) }}
+            >
+              {!LOCALES.some((l) => l.value === locale) && locale && (
+                <option value={locale}>{locale}</option>
+              )}
+              {LOCALES.map((l) => (
+                <option key={l.value} value={l.value}>{l.label}</option>
+              ))}
+            </select>
             {errors.locale && <p className="mt-1 text-xs text-red-400">{errors.locale}</p>}
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">Currency</label>
-            <input className={inputClass} value={currency} onChange={(e) => { setCurrency(e.target.value.toUpperCase()); setSaved(false) }} placeholder="e.g. ILS" maxLength={3} />
+            <select
+              className={selectClass}
+              value={currency}
+              onChange={(e) => { setCurrency(e.target.value); setSaved(false) }}
+            >
+              {!CURRENCIES.some((c) => c.value === currency) && currency && (
+                <option value={currency}>{currency}</option>
+              )}
+              {CURRENCIES.map((c) => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
+            </select>
             {errors.currency && <p className="mt-1 text-xs text-red-400">{errors.currency}</p>}
           </div>
         </div>
         <div>
           <label className="block text-xs font-medium text-slate-300 mb-1">Timezone</label>
-          <input className={inputClass} value={timezone} onChange={(e) => { setTimezone(e.target.value); setSaved(false) }} placeholder="e.g. America/New_York" />
+          <select
+            className={selectClass}
+            value={timezone}
+            onChange={(e) => { setTimezone(e.target.value); setSaved(false) }}
+          >
+            {!(TIMEZONES as readonly string[]).includes(timezone) && timezone && (
+              <option value={timezone}>{timezone}</option>
+            )}
+            {TIMEZONES.map((tz) => (
+              <option key={tz} value={tz}>{tz === 'Asia/Jerusalem' ? 'Asia/Jerusalem (Israel)' : tz}</option>
+            ))}
+          </select>
           {errors.timezone && <p className="mt-1 text-xs text-red-400">{errors.timezone}</p>}
         </div>
         <div className="flex items-center gap-3 pt-1">
@@ -125,8 +170,10 @@ function HouseholdSection() {
   const { data: auth } = useMe()
   const updateHousehold = useUpdateHousehold()
   const [name, setName] = useState(auth?.household.name ?? '')
-  const [baseCurrency, setBaseCurrency] = useState(auth?.household.baseCurrency ?? '')
-  const [countryCode, setCountryCode] = useState(auth?.household.countryCode ?? '')
+  const [baseCurrency, setBaseCurrency] = useState(
+    auth?.household.baseCurrency ?? DEFAULT_CURRENCY,
+  )
+  const [countryCode, setCountryCode] = useState(auth?.household.countryCode ?? 'IL')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saved, setSaved] = useState(false)
 
@@ -155,7 +202,7 @@ function HouseholdSection() {
       title="Household"
       description={
         canEdit
-          ? 'Name, base currency, and country for your shared workspace.'
+          ? 'Name, base currency (ILS / NIS), and country for your shared workspace.'
           : 'Household settings are managed by the owner or an admin.'
       }
     >
@@ -174,26 +221,36 @@ function HouseholdSection() {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">Base currency</label>
-            <input
-              className={inputClass}
+            <select
+              className={selectClass}
               value={baseCurrency}
-              onChange={(e) => { setBaseCurrency(e.target.value.toUpperCase()); setSaved(false) }}
-              placeholder="e.g. ILS"
-              maxLength={3}
+              onChange={(e) => { setBaseCurrency(e.target.value); setSaved(false) }}
               disabled={!canEdit}
-            />
+            >
+              {!CURRENCIES.some((c) => c.value === baseCurrency) && baseCurrency && (
+                <option value={baseCurrency}>{baseCurrency}</option>
+              )}
+              {CURRENCIES.map((c) => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
+            </select>
             {errors.baseCurrency && <p className="mt-1 text-xs text-red-400">{errors.baseCurrency}</p>}
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-300 mb-1">Country code</label>
-            <input
-              className={inputClass}
-              value={countryCode}
-              onChange={(e) => { setCountryCode(e.target.value.toUpperCase()); setSaved(false) }}
-              placeholder="e.g. US"
-              maxLength={2}
+            <label className="block text-xs font-medium text-slate-300 mb-1">Country</label>
+            <select
+              className={selectClass}
+              value={countryCode || 'IL'}
+              onChange={(e) => { setCountryCode(e.target.value); setSaved(false) }}
               disabled={!canEdit}
-            />
+            >
+              {!COUNTRIES.some((c) => c.value === countryCode) && countryCode && (
+                <option value={countryCode}>{countryCode}</option>
+              )}
+              {COUNTRIES.map((c) => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
+            </select>
             {errors.countryCode && <p className="mt-1 text-xs text-red-400">{errors.countryCode}</p>}
           </div>
         </div>

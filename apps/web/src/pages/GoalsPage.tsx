@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import {
-  useGoals,
   useCreateGoal,
-  useUpdateGoal,
   useDeleteGoal,
+  useGoals,
+  useMe,
+  useUpdateGoal,
+  type CreateGoalRequest,
   type Goal,
   type GoalStatus,
-  type CreateGoalRequest,
   type UpdateGoalRequest,
 } from '../lib/api'
 
@@ -203,11 +204,11 @@ function GoalCard({ g, currency, onEdit }: { g: Goal; currency: string; onEdit: 
 // ---------------------------------------------------------------------------
 
 export function GoalsPage() {
+  const { data: auth } = useMe()
   const { data: goals, isLoading, error } = useGoals()
   const [modal, setModal] = useState<ModalMode | null>(null)
 
-  // Derive currency from first goal or fall back.
-  const currency = 'USD'
+  const currency = auth?.household.baseCurrency ?? 'ILS'
 
   const active = goals?.filter(g => g.status === 'active') ?? []
   const other = goals?.filter(g => g.status !== 'active') ?? []
