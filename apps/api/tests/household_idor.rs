@@ -884,7 +884,7 @@ async fn import_commit_is_bound_to_its_batch_and_creator(pool: PgPool) {
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_error(&body, "batch_account_mismatch");
 
-    // Another household member cannot commit someone else's preview.
+    // Another admin cannot commit someone else's preview (creator binding).
     let (status, body) = send(
         &router,
         "POST",
