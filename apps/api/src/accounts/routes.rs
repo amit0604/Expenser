@@ -149,7 +149,7 @@ pub async fn create_account(
     JsonBody(payload): JsonBody<CreateAccountRequest>,
 ) -> Result<impl IntoResponse, ApiError> {
     let name = payload.name.trim().to_owned();
-    let currency = payload.currency.trim().to_uppercase();
+    let currency = crate::validation::normalize_currency(&payload.currency);
     let visibility = payload.visibility.trim().to_lowercase();
 
     // Validate
@@ -165,10 +165,10 @@ pub async fn create_account(
             "Invalid account type.",
         ));
     }
-    if currency.len() != 3 || !currency.chars().all(|c| c.is_ascii_uppercase()) {
+    if crate::validation::validate_currency(&currency).is_err() {
         return Err(ApiError::bad_request(
             "invalid_currency",
-            "Currency must be a 3-letter ISO code.",
+            "Currency must be a 3-letter ISO code (use ILS for NIS).",
         ));
     }
     if !matches!(visibility.as_str(), "private" | "household") {

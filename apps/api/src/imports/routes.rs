@@ -677,8 +677,8 @@ pub async fn commit(
             ApiError::bad_request("invalid_date", format!("Cannot parse date: {}", row.date))
         })?;
 
-        let currency = row.currency.trim().to_uppercase();
-        if currency.len() != 3 {
+        let currency = crate::validation::normalize_currency(&row.currency);
+        if crate::validation::validate_currency(&currency).is_err() {
             return Err(ApiError::bad_request(
                 "invalid_currency",
                 "Currency must be 3 letters.",

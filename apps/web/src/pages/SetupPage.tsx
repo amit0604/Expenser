@@ -17,6 +17,7 @@ const TIMEZONES = [
   'Asia/Dubai',
   'Asia/Hong_Kong',
   'Asia/Jakarta',
+  'Asia/Jerusalem',
   'Asia/Karachi',
   'Asia/Kolkata',
   'Asia/Seoul',
@@ -39,6 +40,8 @@ const TIMEZONES = [
 ]
 
 const LOCALES = [
+  { value: 'he-IL', label: 'Hebrew (Israel)' },
+  { value: 'en-IL', label: 'English (Israel)' },
   { value: 'en-US', label: 'English (US)' },
   { value: 'en-GB', label: 'English (UK)' },
   { value: 'en-AU', label: 'English (AU)' },
@@ -59,6 +62,7 @@ const LOCALES = [
 ]
 
 const CURRENCIES = [
+  { value: 'ILS', label: 'ILS — New Israeli Shekel (NIS ₪)' },
   { value: 'USD', label: 'USD — US Dollar' },
   { value: 'EUR', label: 'EUR — Euro' },
   { value: 'GBP', label: 'GBP — British Pound' },
@@ -161,15 +165,19 @@ const selectClass =
 export function SetupPage({ onDone }: { onDone: () => void }) {
   const setup = useSetup()
 
-  const [form, setForm] = useState({
-    displayName: '',
-    email: '',
-    password: '',
-    householdName: '',
-    countryCode: 'US',
-    baseCurrency: 'USD',
-    locale: 'en-US',
-    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+  const [form, setForm] = useState(() => {
+    const detected = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Jerusalem'
+    const timezone = TIMEZONES.includes(detected) ? detected : 'Asia/Jerusalem'
+    return {
+      displayName: '',
+      email: '',
+      password: '',
+      householdName: '',
+      countryCode: 'IL',
+      baseCurrency: 'ILS',
+      locale: 'he-IL',
+      timezone,
+    }
   })
 
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})

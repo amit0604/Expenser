@@ -96,9 +96,23 @@ pub fn validate_country_code(code: &str) -> Result<(), &'static str> {
     Ok(())
 }
 
+/// Normalize common aliases to ISO 4217 (e.g. colloquial `NIS` → `ILS`).
+pub fn normalize_currency(code: &str) -> String {
+    let upper = code.trim().to_uppercase();
+    match upper.as_str() {
+        "NIS" => "ILS".to_owned(),
+        other => other.to_owned(),
+    }
+}
+
 pub fn validate_currency(code: &str) -> Result<(), &'static str> {
-    if code.len() != 3 || ISO_CURRENCY_CODES.split(' ').all(|known| known != code) {
-        return Err("Choose a valid ISO 4217 currency.");
+    let normalized = normalize_currency(code);
+    if normalized.len() != 3
+        || ISO_CURRENCY_CODES
+            .split(' ')
+            .all(|known| known != normalized)
+    {
+        return Err("Choose a valid ISO 4217 currency (use ILS for Israeli shekel / NIS).");
     }
     Ok(())
 }
@@ -247,7 +261,10 @@ mod tests {
     #[test]
     fn currency_and_country_validation_reject_unknown_codes() {
         assert!(validate_currency("USD").is_ok());
-        assert!(validate_currency("usd").is_err());
+        assert!(validate_currency("ILS").is_ok());
+        assert!(validate_currency("NIS").is_ok()); // alias → ILS
+        assert_eq!(normalize_currency("nis"), "ILS");
+        assert!(validate_currency("usd").is_ok()); // normalize uppercases
         assert!(validate_currency("ZZZ").is_err());
         assert!(validate_country_code("US").is_ok());
         assert!(validate_country_code("ZZ").is_err());

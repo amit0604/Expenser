@@ -22,9 +22,9 @@ use crate::{
     error::ApiError,
     rate_limit::Bucket,
     validation::{
-        JsonBody, normalize_email, validate_country_code, validate_currency, validate_display_name,
-        validate_email, validate_household_name, validate_locale, validate_password,
-        validate_timezone,
+        JsonBody, normalize_currency, normalize_email, validate_country_code, validate_currency,
+        validate_display_name, validate_email, validate_household_name, validate_locale,
+        validate_password, validate_timezone,
     },
 };
 
@@ -108,7 +108,7 @@ pub async fn setup(
     let email = normalize_email(&payload.email);
     let household_name = payload.household_name.trim().to_owned();
     let country_code = payload.country_code.trim().to_uppercase();
-    let base_currency = payload.base_currency.trim().to_uppercase();
+    let base_currency = normalize_currency(&payload.base_currency);
     let locale = payload.locale.trim().to_owned();
     let timezone = payload.timezone.trim().to_owned();
 
@@ -587,7 +587,7 @@ pub async fn update_me(
     let display_name = payload.display_name.map(|value| value.trim().to_owned());
     let locale = payload.locale.map(|value| value.trim().to_owned());
     let timezone = payload.timezone.map(|value| value.trim().to_owned());
-    let currency = payload.currency.map(|value| value.trim().to_uppercase());
+    let currency = payload.currency.map(|value| normalize_currency(&value));
 
     if display_name.is_none() && locale.is_none() && timezone.is_none() && currency.is_none() {
         return Err(ApiError::bad_request(
@@ -674,7 +674,7 @@ pub async fn update_household(
     let name = payload.name.map(|value| value.trim().to_owned());
     let base_currency = payload
         .base_currency
-        .map(|value| value.trim().to_uppercase());
+        .map(|value| normalize_currency(&value));
     let country_code = payload
         .country_code
         .map(|value| value.trim().to_uppercase());
