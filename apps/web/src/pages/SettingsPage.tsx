@@ -97,7 +97,7 @@ function ProfileSection() {
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1">Currency</label>
-            <input className={inputClass} value={currency} onChange={(e) => { setCurrency(e.target.value.toUpperCase()); setSaved(false) }} placeholder="e.g. USD" maxLength={3} />
+            <input className={inputClass} value={currency} onChange={(e) => { setCurrency(e.target.value.toUpperCase()); setSaved(false) }} placeholder="e.g. ILS" maxLength={3} />
             {errors.currency && <p className="mt-1 text-xs text-red-400">{errors.currency}</p>}
           </div>
         </div>
@@ -178,7 +178,7 @@ function HouseholdSection() {
               className={inputClass}
               value={baseCurrency}
               onChange={(e) => { setBaseCurrency(e.target.value.toUpperCase()); setSaved(false) }}
-              placeholder="e.g. USD"
+              placeholder="e.g. ILS"
               maxLength={3}
               disabled={!canEdit}
             />

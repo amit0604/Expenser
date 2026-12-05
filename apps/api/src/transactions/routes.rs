@@ -129,8 +129,8 @@ pub struct UpdateTransactionRequest {
 // Helpers
 // ---------------------------------------------------------------------------
 
-fn validate_currency(currency: &str) -> bool {
-    currency.len() == 3 && currency.chars().all(|c| c.is_ascii_uppercase())
+fn validate_currency_code(currency: &str) -> bool {
+    crate::validation::validate_currency(currency).is_ok()
 }
 
 // ---------------------------------------------------------------------------
@@ -194,11 +194,11 @@ pub async fn create_transaction(
     current: CurrentUser,
     JsonBody(payload): JsonBody<CreateTransactionRequest>,
 ) -> Result<impl IntoResponse, ApiError> {
-    let currency = payload.currency.trim().to_uppercase();
-    if !validate_currency(&currency) {
+    let currency = crate::validation::normalize_currency(&payload.currency);
+    if !validate_currency_code(&currency) {
         return Err(ApiError::bad_request(
             "invalid_currency",
-            "Currency must be a 3-letter ISO code.",
+            "Currency must be a 3-letter ISO code (use ILS for NIS).",
         ));
     }
     if let Some(ref p) = payload.payee
@@ -282,8 +282,8 @@ pub async fn create_transfer(
     current: CurrentUser,
     JsonBody(payload): JsonBody<CreateTransferRequest>,
 ) -> Result<impl IntoResponse, ApiError> {
-    let currency = payload.currency.trim().to_uppercase();
-    if !validate_currency(&currency) {
+    let currency = crate::validation::normalize_currency(&payload.currency);
+    if !validate_currency_code(&currency) {
         return Err(ApiError::bad_request(
             "invalid_currency",
             "Currency must be a 3-letter ISO code.",

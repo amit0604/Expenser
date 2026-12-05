@@ -137,11 +137,11 @@ pub async fn create_rule(
             "Amount must not be zero.",
         ));
     }
-    let currency = payload.currency.trim().to_uppercase();
-    if currency.len() != 3 {
+    let currency = crate::validation::normalize_currency(&payload.currency);
+    if crate::validation::validate_currency(&currency).is_err() {
         return Err(ApiError::bad_request(
             "invalid_currency",
-            "Currency must be a 3-letter ISO code.",
+            "Currency must be a 3-letter ISO code (use ILS for NIS).",
         ));
     }
     if !VALID_FREQUENCIES.contains(&payload.frequency.as_str()) {
