@@ -41,33 +41,6 @@ pub fn load_key_from_env(var: &str) -> Result<[u8; 32], String> {
     Ok(key)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn encrypt_decrypt_round_trip() {
-        let key = [7u8; 32];
-        let blob = encrypt(&key, b"secret-token").expect("encrypt");
-        let plain = decrypt(&key, &blob).expect("decrypt");
-        assert_eq!(plain, b"secret-token");
-    }
-
-    #[test]
-    fn rejects_all_zero_key_hex() {
-        let zero = "0".repeat(64);
-        // SAFETY: temporary env for unit test in this process.
-        unsafe {
-            std::env::set_var("TEST_BANK_TOKEN_KEY_ZERO", &zero);
-        }
-        let err = load_key_from_env("TEST_BANK_TOKEN_KEY_ZERO").unwrap_err();
-        assert!(err.contains("all-zero"));
-        unsafe {
-            std::env::remove_var("TEST_BANK_TOKEN_KEY_ZERO");
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Encrypt / decrypt
 // ---------------------------------------------------------------------------
@@ -104,4 +77,31 @@ pub fn decrypt(key: &[u8; 32], blob: &str) -> Result<Vec<u8>, ApiError> {
     cipher
         .decrypt(nonce, ciphertext)
         .map_err(|_| ApiError::bad_request("decrypt_failed", "Token decryption failed."))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn encrypt_decrypt_round_trip() {
+        let key = [7u8; 32];
+        let blob = encrypt(&key, b"secret-token").expect("encrypt");
+        let plain = decrypt(&key, &blob).expect("decrypt");
+        assert_eq!(plain, b"secret-token");
+    }
+
+    #[test]
+    fn rejects_all_zero_key_hex() {
+        let zero = "0".repeat(64);
+        // SAFETY: temporary env for unit test in this process.
+        unsafe {
+            std::env::set_var("TEST_BANK_TOKEN_KEY_ZERO", &zero);
+        }
+        let err = load_key_from_env("TEST_BANK_TOKEN_KEY_ZERO").unwrap_err();
+        assert!(err.contains("all-zero"));
+        unsafe {
+            std::env::remove_var("TEST_BANK_TOKEN_KEY_ZERO");
+        }
+    }
 }

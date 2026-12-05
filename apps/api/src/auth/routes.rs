@@ -336,16 +336,14 @@ pub async fn login(
         }
 
         let mut used_recovery_index: Option<usize> = None;
-        if !totp_ok {
-            if let Some(code) = recovery_code {
-                let hashes: Vec<String> = login_user
-                    .totp_recovery_codes
-                    .as_ref()
-                    .and_then(|value| serde_json::from_value(value.clone()).ok())
-                    .unwrap_or_default();
-                used_recovery_index = crate::totp::routes::verify_recovery_code(&hashes, code);
-                totp_ok = used_recovery_index.is_some();
-            }
+        if !totp_ok && let Some(code) = recovery_code {
+            let hashes: Vec<String> = login_user
+                .totp_recovery_codes
+                .as_ref()
+                .and_then(|value| serde_json::from_value(value.clone()).ok())
+                .unwrap_or_default();
+            used_recovery_index = crate::totp::routes::verify_recovery_code(&hashes, code);
+            totp_ok = used_recovery_index.is_some();
         }
 
         if !totp_ok {
@@ -375,11 +373,13 @@ pub async fn login(
                 hashes.remove(index);
                 let hashes_json =
                     serde_json::to_value(&hashes).map_err(|_| ApiError::internal())?;
-                sqlx::query("UPDATE users SET totp_recovery_codes = $1, updated_at = now() WHERE id = $2")
-                    .bind(hashes_json)
-                    .bind(login_user.id)
-                    .execute(&state.db)
-                    .await?;
+                sqlx::query(
+                    "UPDATE users SET totp_recovery_codes = $1, updated_at = now() WHERE id = $2",
+                )
+                .bind(hashes_json)
+                .bind(login_user.id)
+                .execute(&state.db)
+                .await?;
             }
         }
     }
