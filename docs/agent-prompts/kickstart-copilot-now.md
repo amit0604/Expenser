@@ -1,31 +1,46 @@
 # KICKSTART — VS Code Copilot (paste NOW)
 
-Unblock yourself, then finish W1-4.
+You are idle / blocked. Unblock **PR #9**, then take W1-5.  
+Repo: https://github.com/amit0604/Expenser.git  
+Official contributor — use Co-authored-by. **No CI edits. No merge.**
+
+```
+Co-authored-by: GitHub Copilot <copilot@users.noreply.github.com>
+```
 
 ---
 
-You are the VS Code Copilot feature agent on https://github.com/amit0604/Expenser.git
+## Task A — Finish W1-4 OAuth (required first)
 
-**Deadline:** Wave 1 merge-ready by **17:00** local today.
+**PR:** https://github.com/amit0604/Expenser/pull/9  
+**Branch:** `Amit-copilot-oauth-state-binding-20261205`
 
-## First — if still prompted
-Click **Allow in this Session** for the Expenser worktree workspace change.
+### Fix Command (API CI red)
 
-## Branch / PR
-- Branch: `Amit-copilot-oauth-state-binding-20261205`
-- PR: https://github.com/amit0604/Expenser/pull/9
+**Failure:** migration version **7 already on `main`** (`0007_household_integrity.sql`). Your `0007_bank_oauth_states.sql` collides → oauth tests cannot migrate.
 
-## Fix Command (CI failing — do this first)
-**Failure:** API job — `cargo fmt --check` diffs in shared/TOTP-touched files.
+**Do this (only):**
 
-**Do only:**
-1. On your branch: `cargo fmt --all`
-2. Commit + push
-3. Re-check CI green
+1. `git fetch origin` and rebase onto latest `main`
+2. Rename migration to **`0008_bank_oauth_states.sql`** (no other `0007`/`0008` collision)
+3. `cargo fmt --all`
+4. `cargo clippy --workspace --all-targets -- -D warnings`
+5. `cargo test --workspace`
+6. Redact provider/internal error strings returned to clients (log sanitized server-side only)
+7. Commit + push to #9
+8. Stop and await Lead merge
 
-**Do not:** edit `.github/workflows/**` or merge.
+**Do not:** steal CSRF (#12/#16), IDOR, or role-authz work.
 
-## Then finish feature
-Complete OAuth **state** binding: store, session-bind, expire, single-use consume on bank connect. Add tests. Keep diff focused on bank_sync/auth state — no IDOR/CSRF scope steal.
+---
 
-Open/update PR #9 → await Lead merge.
+## Task B — After #9 is merged (W1-5)
+
+**Branch:** `Amit-copilot-prod-guards-csp-20261205`  
+**Spec:** `docs/agent-prompts/kickstart-copilot-prod-guards.md`
+
+Prod config guard, proxy-safe rate limits (incl. bank link/connect), error envelope alignment, SPA CSP. One PR. Await Lead.
+
+---
+
+If the IDE asks for workspace trust / worktree access: **Allow in this Session**.
