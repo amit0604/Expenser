@@ -758,8 +758,18 @@ async fn import_commit_is_bound_to_its_batch_and_creator(pool: PgPool) {
     let account_a = seed_account(&pool, household, owner, "household", "A", 0).await;
     let account_b = seed_account(&pool, household, owner, "household", "B", 0).await;
 
+    // Plain members cannot manage imports at all (403 from the role policy), so
+    // promote this user to admin to exercise the creator-binding check (404).
     let member = seed_user(&pool, "batch-member@example.com", "Member").await;
     add_member(&pool, household, member).await;
+    sqlx::query(
+        "UPDATE household_members SET role = 'admin' WHERE household_id = $1 AND user_id = $2",
+    )
+    .bind(household)
+    .bind(member)
+    .execute(&pool)
+    .await
+    .expect("promote member to admin");
 
     let batch: Uuid = sqlx::query_scalar(
         r#"
@@ -798,7 +808,7 @@ async fn import_commit_is_bound_to_its_batch_and_creator(pool: PgPool) {
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_error(&body, "batch_account_mismatch");
 
-    // Another household member cannot commit someone else's preview.
+    // Another admin cannot commit someone else's preview (creator binding).
     let (status, body) = send(
         &router,
         "POST",
