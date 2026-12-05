@@ -177,7 +177,13 @@ pub async fn link(
     let redirect_url = provider
         .link_url(&redirect_uri(&state), &oauth_state)
         .await
-        .map_err(|e| ApiError::bad_request("provider_error", &e))?;
+        .map_err(|e| {
+            tracing::warn!(error = %e, "bank provider link_url failed");
+            ApiError::bad_request(
+                "provider_error",
+                "Bank linking is temporarily unavailable. Try again.",
+            )
+        })?;
     Ok(Json(LinkResponse {
         redirect_url,
         state: oauth_state,
@@ -211,7 +217,13 @@ pub async fn connect(
     let token_bundle: TokenBundle = provider
         .exchange_code(&payload.code, &payload.state, &redirect_uri(&state))
         .await
-        .map_err(|e| ApiError::bad_request("provider_error", &e))?;
+        .map_err(|e| {
+            tracing::warn!(error = %e, "bank provider exchange_code failed");
+            ApiError::bad_request(
+                "provider_error",
+                "Could not complete bank linking. Start again.",
+            )
+        })?;
 
     let token_json = serde_json::to_string(&token_bundle).map_err(|_| ApiError::internal())?;
     let token_enc = encryption::encrypt(&state.bank_key, token_json.as_bytes())?;
@@ -296,7 +308,11 @@ pub async fn sync_now(
             )
             .await?;
             repository::update_after_sync(&state.db, conn.id, "error").await?;
-            Err(ApiError::bad_request("sync_error", &e))
+            tracing::warn!(error = %e, connection_id = %conn.id, "bank provider sync failed");
+            Err(ApiError::bad_request(
+                "sync_error",
+                "Bank sync failed. Try again later.",
+            ))
         }
         Ok((txns, _cursor)) => {
             let fetched = txns.len() as i32;
