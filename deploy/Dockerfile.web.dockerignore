@@ -1,0 +1,12 @@
+.git
+.github
+.cursor
+**/.env
+**/.env.*
+target
+**/target
+node_modules
+**/node_modules
+**/dist
+apps/api
+docs

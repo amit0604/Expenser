@@ -1,0 +1,23 @@
+{
+  "name": "@expenser/shared",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Expenser API contract types shared between the API docs and the web client.",
+  "type": "module",
+  "sideEffects": false,
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts"
+    }
+  },
+  "files": [
+    "src"
+  ],
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "~7.0.2"
+  }
+}

@@ -1,10 +1,23 @@
 import { createRootRoute, createRoute, createRouter } from '@tanstack/react-router'
+import { AuthGate } from './components/AuthGate'
 import { AppShell } from './components/AppShell'
+import { AccountsPage } from './pages/AccountsPage'
+import { BankSyncPage } from './pages/BankSyncPage'
+import { BudgetsPage } from './pages/BudgetsPage'
 import { DashboardPage } from './pages/DashboardPage'
-import { PlaceholderPage } from './pages/PlaceholderPage'
+import { GoalsPage } from './pages/GoalsPage'
+import { ImportsPage } from './pages/ImportsPage'
+import { SettingsPage } from './pages/SettingsPage'
+import { TransactionsPage } from './pages/TransactionsPage'
 
+// Root route: wraps everything in AuthGate so unauthenticated users hit
+// Login/Setup before reaching any child route.
 const rootRoute = createRootRoute({
-  component: AppShell,
+  component: () => (
+    <AuthGate>
+      {(auth) => <AppShell auth={auth} />}
+    </AuthGate>
+  ),
 })
 
 const dashboardRoute = createRoute({
@@ -16,73 +29,43 @@ const dashboardRoute = createRoute({
 const accountsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/accounts',
-  component: () => (
-    <PlaceholderPage
-      title="Accounts"
-      milestone="M2"
-      description="Checking, savings, credit, cash, and loan accounts with live balances and private-by-default sharing."
-    />
-  ),
+  component: AccountsPage,
 })
 
 const transactionsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/transactions',
-  component: () => (
-    <PlaceholderPage
-      title="Transactions"
-      milestone="M2"
-      description="The ledger: manual entry, transfers, categorization, notes, search, and filters."
-    />
-  ),
+  component: TransactionsPage,
 })
 
 const importsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/imports',
-  component: () => (
-    <PlaceholderPage
-      title="Imports"
-      milestone="M3"
-      description="Upload CSV/TSV exports, map columns, save bank profiles, preview rows, and reject duplicates."
-    />
-  ),
+  component: ImportsPage,
 })
 
 const budgetsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/budgets',
-  component: () => (
-    <PlaceholderPage
-      title="Budgets"
-      milestone="M5"
-      description="Monthly category limits with progress, shared or personal to the account owner."
-    />
-  ),
+  component: BudgetsPage,
 })
 
 const goalsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/goals',
-  component: () => (
-    <PlaceholderPage
-      title="Goals"
-      milestone="M5"
-      description="Savings targets, deadlines, progress, and the monthly contribution you need to get there."
-    />
-  ),
+  component: GoalsPage,
+})
+
+const bankSyncRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/bank-sync',
+  component: BankSyncPage,
 })
 
 const settingsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings',
-  component: () => (
-    <PlaceholderPage
-      title="Settings"
-      milestone="M1"
-      description="Household members, base currency, locale, timezone, security, and account privacy."
-    />
-  ),
+  component: SettingsPage,
 })
 
 const routeTree = rootRoute.addChildren([
@@ -92,6 +75,7 @@ const routeTree = rootRoute.addChildren([
   importsRoute,
   budgetsRoute,
   goalsRoute,
+  bankSyncRoute,
   settingsRoute,
 ])
 

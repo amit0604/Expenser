@@ -1,0 +1,40 @@
+# syntax=docker/dockerfile:1
+# Multi-stage build of expenser-api. Build from the REPO ROOT:
+#   docker build -f deploy/Dockerfile.api -t expenser-api .
+
+FROM rust:1-bookworm AS build
+WORKDIR /src
+
+# 1) Dependency layer: compile deps against stub sources so source edits don't
+#    invalidate the (slow) dependency build.
+COPY Cargo.toml Cargo.lock ./
+COPY apps/api/Cargo.toml apps/api/Cargo.toml
+RUN mkdir -p apps/api/src \
+ && echo "" > apps/api/src/lib.rs \
+ && echo "fn main() {}" > apps/api/src/main.rs \
+ && cargo build --release --locked -p expenser-api \
+ && rm -rf apps/api/src
+
+# 2) Real sources (migrations are embedded at compile time by sqlx::migrate!).
+COPY apps/api apps/api
+RUN touch apps/api/src/lib.rs apps/api/src/main.rs \
+ && cargo build --release --locked -p expenser-api \
+ && strip target/release/expenser-api
+
+FROM debian:bookworm-slim AS runtime
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates curl \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin expenser
+
+COPY --from=build /src/target/release/expenser-api /usr/local/bin/expenser-api
+
+USER expenser
+ENV HOST=0.0.0.0 \
+    PORT=8081
+EXPOSE 8081
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
+  CMD curl -fsS "http://127.0.0.1:${PORT}/api/ready" >/dev/null || exit 1
+
+ENTRYPOINT ["expenser-api"]

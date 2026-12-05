@@ -1,0 +1,31 @@
+# syntax=docker/dockerfile:1
+# Builds the Vite SPA with pnpm. Build from the REPO ROOT.
+#
+# Targets:
+#   static   (scratch) only the built files in /srv:
+#              docker build -f deploy/Dockerfile.web --target static -o type=local,dest=./dist-web .
+#   runtime  (default) Caddy image with the SPA in /srv and deploy/Caddyfile:
+#              docker build -f deploy/Dockerfile.web -t expenser-web .
+
+FROM node:24-bookworm-slim AS build
+WORKDIR /repo
+# pnpm version is pinned by the root package.json "packageManager" field.
+RUN corepack enable
+
+# Dependency layer: only manifests + lockfile.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/web/package.json apps/web/package.json
+COPY packages/shared/package.json packages/shared/package.json
+RUN pnpm install --frozen-lockfile --filter @expenser/web...
+
+COPY apps/web apps/web
+COPY packages/shared packages/shared
+RUN pnpm --filter @expenser/web build
+
+FROM scratch AS static
+COPY --from=build /repo/apps/web/dist /srv
+
+FROM caddy:2-alpine AS runtime
+COPY deploy/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /repo/apps/web/dist /srv
+EXPOSE 80 443

@@ -4,12 +4,12 @@ Prioritized findings for agent assignment. Status updates belong in PRs.
 
 ## CRITICAL
 
-1. **Fail-closed encryption key** — missing/invalid `BANK_TOKEN_KEY` must abort startup; never use all-zero key. (`apps/api/src/main.rs`, `bank_sync/encryption.rs`) — assigned: OpenCode (`docs/agent-prompts/opencode-first-prompt.md`)
+1. **Fail-closed encryption key** — ✅ done in v0.1.0 Lead release (`main.rs`, `encryption.rs`)
 
 ## HIGH
 
-2. **Axum 0.8 route syntax** — replace `/:id` with `/{id}` so the API boots and tests pass. (`apps/api/src/lib.rs`) — assigned: Anti Gravity (`docs/agent-prompts/antigravity-first-prompt.md`)
-3. **Wire TOTP end-to-end** — export/routes, login challenge, recovery codes, rate limits. (`apps/api/src/totp/`, `auth/`) — assigned: VS Code Copilot (`docs/agent-prompts/copilot-first-prompt.md`)
+2. **Axum 0.8 route syntax** — ✅ done in v0.1.0 Lead release (`apps/api/src/lib.rs`)
+3. **Wire TOTP end-to-end** — ✅ baseline in v0.1.0 (routes + login challenge + recovery consume + Totp rate bucket). Further UX polish welcome.
 4. **Household IDOR hardening** — reject foreign account/category UUIDs; DB constraints where possible. (goals, budgets, recurring, transactions, imports)
 5. **OAuth state binding** — store, bind to session, expire, single-use consume. (`bank_sync/`)
 6. **Role authorization** — members must not mutate shared steering/import/household-critical state without policy.
