@@ -256,6 +256,7 @@ pub async fn update_goal(
         goal_id,
         current.household.id,
         current.user.id,
+        current.role.can_manage_steering(),
         repository::UpdateGoal {
             name: payload.name.map(|s| s.trim().to_owned()),
             target_minor: payload.target_minor,
