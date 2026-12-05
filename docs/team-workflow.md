@@ -24,11 +24,29 @@ Copilot always loads `.github/copilot-instructions.md`. First assignment: `docs/
 ## Starting work
 
 1. Sync `main`.
-2. Create `Amit-[model_name]-[feature_name]-[YYYYMMDD]`.
+2. Create a dedicated git worktree and branch `Amit-[model_name]-[feature_name]-[YYYYMMDD]`.
 3. Implement only that feature.
 4. Run local checks from README.
 5. Open PR → assign Lead for review.
 6. If CI fails → request Fix Command from Lead (do not edit workflows).
+
+## Workspace isolation (agents must not overwrite each other)
+
+Multiple agents may work in the same repository at the same time. To keep one
+agent from running over another:
+
+1. Every agent works in its own git worktree, for example
+   `../Expenser-worktrees/<feature>`. Never share or reuse another agent's
+   worktree.
+2. Never edit, stage, commit, reset, stash, clean, or force-push another agent's
+   branch or working tree. Touch only the branch named in your assignment.
+3. Before starting, fetch the latest base and branch from it. If the intended
+   branch name already exists, append `-2`, `-3`, … instead of reusing it.
+4. One feature per branch. Do not push unrelated WIP or another agent's files.
+5. If you find another agent's uncommitted work, leave it untouched and report
+   it to the Lead.
+6. Remove a worktree only after its branch is merged, and only with Amit's or the
+   Lead's approval.
 
 ## Lead Fix Command format
 

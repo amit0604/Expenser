@@ -14,6 +14,7 @@
   - May author security tests
 
 - **OpenCode agents** — Feature implementers on branched work only. No merge. No CI edits.
+  - **DeepSeek V4.1 Flash Free** — Security feature implementer on OpenCode. Contributed household IDOR hardening and privacy-safe budget/goal aggregates.
 
 - **Anti Gravity agents** — Feature implementers on branched work only. No merge. No CI edits.
 
