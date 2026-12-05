@@ -42,17 +42,17 @@ pub struct AppState {
     pub db: PgPool,
     pub config: Arc<Config>,
     pub rate_limiter: Arc<RateLimiter>,
-    /// AES-256-GCM key for encrypting bank provider tokens.
-    pub bank_key: Arc<[u8; 32]>,
+    /// AES-256-GCM key ring for bank tokens and TOTP secrets (versioned + AAD).
+    pub bank_keys: Arc<bank_sync::encryption::KeyRing>,
 }
 
 impl AppState {
-    pub fn new(db: PgPool, config: Config, bank_key: [u8; 32]) -> Self {
+    pub fn new(db: PgPool, config: Config, bank_keys: bank_sync::encryption::KeyRing) -> Self {
         Self {
             db,
             config: Arc::new(config),
             rate_limiter: Arc::new(RateLimiter::new()),
-            bank_key: Arc::new(bank_key),
+            bank_keys: Arc::new(bank_keys),
         }
     }
 }
@@ -314,7 +314,7 @@ mod tests {
                 trusted_proxy_cidrs: Vec::new(),
             }),
             rate_limiter: Arc::new(RateLimiter::new()),
-            bank_key: Arc::new([0u8; 32]),
+            bank_keys: Arc::new(crate::bank_sync::encryption::KeyRing::from_current([9u8; 32])),
         }
     }
 

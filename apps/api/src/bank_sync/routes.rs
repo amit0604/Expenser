@@ -242,7 +242,10 @@ pub async fn connect(
         .map_err(|e| provider_failure("connect", &e))?;
 
     let token_json = serde_json::to_string(&token_bundle).map_err(|_| ApiError::internal())?;
-    let token_enc = encryption::encrypt(&state.bank_key, token_json.as_bytes())?;
+    let token_enc = state.bank_keys.encrypt(
+        token_json.as_bytes(),
+        encryption::Aad::bank_token(current.user.id, current.household.id),
+    )?;
 
     let row = repository::create_connection(
         &state.db,
@@ -291,8 +294,11 @@ pub async fn sync_now(
         return Err(ApiError::bad_request("revoked", "Connection is revoked."));
     }
 
-    // Decrypt token bundle.
-    let token_json = encryption::decrypt(&state.bank_key, &conn.token_enc)?;
+    // Decrypt token bundle (AAD bound to owner + household).
+    let token_json = state.bank_keys.decrypt(
+        &conn.token_enc,
+        encryption::Aad::bank_token(conn.owner_user_id, conn.household_id),
+    )?;
     let token_bundle: TokenBundle = serde_json::from_slice(&token_json)
         .map_err(|_| ApiError::bad_request("invalid_token", "Could not parse token bundle."))?;
 
@@ -438,8 +444,10 @@ pub async fn revoke(
     .ok_or_else(ApiError::not_found)?;
 
     // Best-effort token revocation on the provider side.
-    if let Ok(token_json) = encryption::decrypt(&state.bank_key, &conn.token_enc)
-        && let Ok(token_bundle) = serde_json::from_slice::<TokenBundle>(&token_json)
+    if let Ok(token_json) = state.bank_keys.decrypt(
+        &conn.token_enc,
+        encryption::Aad::bank_token(conn.owner_user_id, conn.household_id),
+    ) && let Ok(token_bundle) = serde_json::from_slice::<TokenBundle>(&token_json)
         && let Ok(provider) = Provider::new(&conn.provider)
     {
         let _ = provider.revoke(&token_bundle).await;

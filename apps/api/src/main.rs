@@ -21,14 +21,11 @@ async fn main() -> Result<()> {
     let config = Config::from_env()?;
 
     // Fail closed: never fall back to an all-zero encryption key.
-    let bank_key = encryption::load_key_from_env("BANK_TOKEN_KEY").map_err(|e| {
+    let bank_keys = encryption::load_key_ring_from_env().map_err(|e| {
         anyhow::anyhow!(
             "{e}. Set BANK_TOKEN_KEY to 64 hex chars (32 bytes). Generate with: openssl rand -hex 32"
         )
     })?;
-    if bank_key == [0u8; 32] {
-        anyhow::bail!("BANK_TOKEN_KEY must not be an all-zero key");
-    }
 
     let db = PgPoolOptions::new()
         .max_connections(10)
@@ -62,7 +59,7 @@ async fn main() -> Result<()> {
 
     axum::serve(
         listener,
-        app(AppState::new(db, config, bank_key))
+        app(AppState::new(db, config, bank_keys))
             .into_make_service_with_connect_info::<SocketAddr>(),
     )
     .with_graceful_shutdown(shutdown_signal())
