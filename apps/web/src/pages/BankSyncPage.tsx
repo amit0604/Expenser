@@ -5,6 +5,7 @@ import {
   useSyncNow,
   useRevokeConnection,
   useLinkBank,
+  csrfHeaders,
   type BankConnection,
   type SyncJob,
 } from '../lib/api'
@@ -158,7 +159,7 @@ function ConnectModal({ onClose }: { onClose: () => void }) {
         // We can't redirect since it's the stub — directly POST connect.
         fetch('/api/bank-sync/connect', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', ...csrfHeaders() },
           body: JSON.stringify({ provider, code, state }),
           credentials: 'include',
         }).then(async res => {
