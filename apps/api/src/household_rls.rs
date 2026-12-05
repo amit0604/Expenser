@@ -39,12 +39,15 @@ mod tests {
                 CREATE ROLE expenser_rls_probe NOINHERIT;
               END IF;
             END $$;
-            GRANT SELECT ON accounts TO expenser_rls_probe;
             "#,
         )
         .execute(&pool)
         .await
-        .expect("probe role");
+        .expect("create probe role");
+        sqlx::query("GRANT SELECT ON accounts TO expenser_rls_probe")
+            .execute(&pool)
+            .await
+            .expect("grant select");
 
         let mut tx = pool.begin().await.expect("begin");
 
