@@ -57,8 +57,8 @@ pub async fn safe_to_spend(
         let row = sqlx::query_as::<_, Row>(
             r#"
             SELECT
-                COALESCE(SUM(CASE WHEN t.amount_minor > 0 THEN t.amount_minor ELSE 0 END), 0) AS income,
-                COALESCE(SUM(CASE WHEN t.amount_minor < 0 THEN ABS(t.amount_minor) ELSE 0 END), 0) AS expenses
+                COALESCE(SUM(CASE WHEN t.amount_minor > 0 THEN t.amount_minor ELSE 0 END), 0)::BIGINT AS income,
+                COALESCE(SUM(CASE WHEN t.amount_minor < 0 THEN ABS(t.amount_minor) ELSE 0 END), 0)::BIGINT AS expenses
             FROM transactions t
             JOIN accounts a ON a.id = t.account_id
             WHERE t.household_id = $1
@@ -79,7 +79,7 @@ pub async fn safe_to_spend(
     // 2. Recurring bills due on or before month end.
     let recurring_due: i64 = sqlx::query_scalar::<_, Option<i64>>(
         r#"
-        SELECT COALESCE(SUM(ABS(r.amount_minor)), 0)
+        SELECT COALESCE(SUM(ABS(r.amount_minor)), 0)::BIGINT
         FROM recurring_rules r
         WHERE r.household_id = $1
           AND (r.owner_user_id IS NULL OR r.owner_user_id = $2)

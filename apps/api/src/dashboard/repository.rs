@@ -30,7 +30,7 @@ pub async fn net_worth(
                  WHERE t.account_id = a.id),
                 0
             )
-        ), 0)
+        ), 0)::BIGINT
         FROM accounts a
         WHERE a.household_id = $1
           AND (a.owner_user_id = $2 OR a.visibility = 'household')
@@ -67,8 +67,8 @@ pub async fn monthly_totals(
     let row = sqlx::query_as::<_, Row>(
         r#"
         SELECT
-            COALESCE(SUM(CASE WHEN t.amount_minor > 0 THEN t.amount_minor ELSE 0 END), 0) AS income,
-            COALESCE(SUM(CASE WHEN t.amount_minor < 0 THEN t.amount_minor ELSE 0 END), 0) AS expenses
+            COALESCE(SUM(CASE WHEN t.amount_minor > 0 THEN t.amount_minor ELSE 0 END), 0)::BIGINT AS income,
+            COALESCE(SUM(CASE WHEN t.amount_minor < 0 THEN t.amount_minor ELSE 0 END), 0)::BIGINT AS expenses
         FROM transactions t
         JOIN accounts a ON a.id = t.account_id
         WHERE t.household_id = $1
@@ -111,7 +111,7 @@ pub async fn spending_by_category(
         SELECT
             t.category_id,
             c.name AS category_name,
-            SUM(t.amount_minor) AS total_minor
+            COALESCE(SUM(t.amount_minor), 0)::BIGINT AS total_minor
         FROM transactions t
         JOIN accounts a ON a.id = t.account_id
         LEFT JOIN categories c ON c.id = t.category_id
@@ -154,8 +154,8 @@ pub async fn monthly_cash_flow(
         r#"
         SELECT
             date_trunc('month', t.booked_at)::date AS month,
-            COALESCE(SUM(CASE WHEN t.amount_minor > 0 THEN t.amount_minor ELSE 0 END), 0) AS income,
-            COALESCE(SUM(CASE WHEN t.amount_minor < 0 THEN ABS(t.amount_minor) ELSE 0 END), 0) AS expenses
+            COALESCE(SUM(CASE WHEN t.amount_minor > 0 THEN t.amount_minor ELSE 0 END), 0)::BIGINT AS income,
+            COALESCE(SUM(CASE WHEN t.amount_minor < 0 THEN ABS(t.amount_minor) ELSE 0 END), 0)::BIGINT AS expenses
         FROM transactions t
         JOIN accounts a ON a.id = t.account_id
         WHERE t.household_id = $1
@@ -211,14 +211,16 @@ pub async fn balance_history(
         SELECT
             m.month_start AS month,
             (
-                SELECT COALESCE(SUM(va.opening_balance_minor), 0)
-                FROM visible_accounts va
-            ) + COALESCE((
-                SELECT SUM(t.amount_minor)
-                FROM transactions t
-                JOIN visible_accounts va ON va.id = t.account_id
-                WHERE t.booked_at <= (m.month_start + '1 month'::interval - '1 day'::interval)::date
-            ), 0) AS balance_minor
+                (
+                    SELECT COALESCE(SUM(va.opening_balance_minor), 0)
+                    FROM visible_accounts va
+                ) + COALESCE((
+                    SELECT SUM(t.amount_minor)
+                    FROM transactions t
+                    JOIN visible_accounts va ON va.id = t.account_id
+                    WHERE t.booked_at <= (m.month_start + '1 month'::interval - '1 day'::interval)::date
+                ), 0)
+            )::BIGINT AS balance_minor
         FROM months m
         ORDER BY m.month_start ASC
         "#,

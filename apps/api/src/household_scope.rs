@@ -99,13 +99,22 @@ pub fn ensure_account_link(scope: &AccountScope, shared: bool) -> Result<(), Api
     Ok(())
 }
 
+/// Whether a linked account id may appear in a list payload for `viewer`.
+///
+/// Returns `false` for foreign private accounts so callers can redact the UUID
+/// even when a legacy shared row still stores it.
+pub fn account_id_visible_to_viewer(scope: &AccountScope, viewer_user_id: Uuid) -> bool {
+    scope.owner_user_id == viewer_user_id || scope.visibility == "household"
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{AccountScope, ensure_account_link};
+    use super::{AccountScope, account_id_visible_to_viewer, ensure_account_link};
+    use uuid::Uuid;
 
-    fn scope(visibility: &str, is_archived: bool) -> AccountScope {
+    fn scope(owner: Uuid, visibility: &str, is_archived: bool) -> AccountScope {
         AccountScope {
-            owner_user_id: uuid::Uuid::nil(),
+            owner_user_id: owner,
             visibility: visibility.to_owned(),
             is_archived,
         }
@@ -113,19 +122,40 @@ mod tests {
 
     #[test]
     fn shared_items_reject_private_accounts() {
-        assert!(ensure_account_link(&scope("private", false), true).is_err());
-        assert!(ensure_account_link(&scope("household", false), true).is_ok());
+        let owner = Uuid::nil();
+        assert!(ensure_account_link(&scope(owner, "private", false), true).is_err());
+        assert!(ensure_account_link(&scope(owner, "household", false), true).is_ok());
     }
 
     #[test]
     fn personal_items_accept_any_visible_account() {
-        assert!(ensure_account_link(&scope("private", false), false).is_ok());
-        assert!(ensure_account_link(&scope("household", false), false).is_ok());
+        let owner = Uuid::nil();
+        assert!(ensure_account_link(&scope(owner, "private", false), false).is_ok());
+        assert!(ensure_account_link(&scope(owner, "household", false), false).is_ok());
     }
 
     #[test]
     fn archived_accounts_are_rejected() {
-        assert!(ensure_account_link(&scope("household", true), false).is_err());
-        assert!(ensure_account_link(&scope("household", true), true).is_err());
+        let owner = Uuid::nil();
+        assert!(ensure_account_link(&scope(owner, "household", true), false).is_err());
+        assert!(ensure_account_link(&scope(owner, "household", true), true).is_err());
+    }
+
+    #[test]
+    fn foreign_private_account_ids_are_not_visible() {
+        let owner = Uuid::new_v4();
+        let other = Uuid::new_v4();
+        assert!(!account_id_visible_to_viewer(
+            &scope(owner, "private", false),
+            other
+        ));
+        assert!(account_id_visible_to_viewer(
+            &scope(owner, "private", false),
+            owner
+        ));
+        assert!(account_id_visible_to_viewer(
+            &scope(owner, "household", false),
+            other
+        ));
     }
 }
