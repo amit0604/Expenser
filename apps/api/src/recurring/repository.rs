@@ -29,11 +29,35 @@ pub async fn list_rules(
 ) -> Result<Vec<RecurringRuleRow>, sqlx::Error> {
     sqlx::query_as::<_, RecurringRuleRow>(
         r#"
-        SELECT * FROM recurring_rules
-        WHERE household_id = $1
-          AND (owner_user_id IS NULL OR owner_user_id = $2)
-          AND is_active = TRUE
-        ORDER BY next_due ASC
+        SELECT
+            r.id,
+            r.household_id,
+            r.owner_user_id,
+            CASE
+                WHEN a.id IS NOT NULL THEN r.account_id
+                ELSE NULL
+            END AS account_id,
+            r.category_id,
+            r.name,
+            r.payee,
+            r.amount_minor,
+            r.currency,
+            r.frequency,
+            r.next_due,
+            r.end_date,
+            r.auto_post,
+            r.is_active,
+            r.created_at,
+            r.updated_at
+        FROM recurring_rules r
+        LEFT JOIN accounts a
+          ON a.id = r.account_id
+         AND a.household_id = r.household_id
+         AND (a.owner_user_id = $2 OR a.visibility = 'household')
+        WHERE r.household_id = $1
+          AND (r.owner_user_id IS NULL OR r.owner_user_id = $2)
+          AND r.is_active = TRUE
+        ORDER BY r.next_due ASC
         "#,
     )
     .bind(household_id)
@@ -54,12 +78,36 @@ pub async fn upcoming_bills(
 
     sqlx::query_as::<_, RecurringRuleRow>(
         r#"
-        SELECT * FROM recurring_rules
-        WHERE household_id = $1
-          AND (owner_user_id IS NULL OR owner_user_id = $2)
-          AND is_active = TRUE
-          AND next_due BETWEEN $3 AND $4
-        ORDER BY next_due ASC
+        SELECT
+            r.id,
+            r.household_id,
+            r.owner_user_id,
+            CASE
+                WHEN a.id IS NOT NULL THEN r.account_id
+                ELSE NULL
+            END AS account_id,
+            r.category_id,
+            r.name,
+            r.payee,
+            r.amount_minor,
+            r.currency,
+            r.frequency,
+            r.next_due,
+            r.end_date,
+            r.auto_post,
+            r.is_active,
+            r.created_at,
+            r.updated_at
+        FROM recurring_rules r
+        LEFT JOIN accounts a
+          ON a.id = r.account_id
+         AND a.household_id = r.household_id
+         AND (a.owner_user_id = $2 OR a.visibility = 'household')
+        WHERE r.household_id = $1
+          AND (r.owner_user_id IS NULL OR r.owner_user_id = $2)
+          AND r.is_active = TRUE
+          AND r.next_due BETWEEN $3 AND $4
+        ORDER BY r.next_due ASC
         "#,
     )
     .bind(household_id)

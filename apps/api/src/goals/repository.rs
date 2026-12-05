@@ -42,7 +42,12 @@ pub async fn list_goals(
         r#"
         SELECT
             g.id, g.household_id, g.owner_user_id, g.name,
-            g.target_minor, g.target_date, g.account_id, g.status,
+            g.target_minor, g.target_date,
+            CASE
+                WHEN a.id IS NOT NULL THEN g.account_id
+                ELSE NULL
+            END AS account_id,
+            g.status,
             g.created_at, g.updated_at,
             COALESCE(
                 a.opening_balance_minor + (

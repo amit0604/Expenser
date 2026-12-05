@@ -1,5 +1,7 @@
 # KICKSTART — Big Pickle (paste NOW)
 
+> **SUPERSEDED (2026-12-05):** OpenCode is fully blocked. Lead (Composer) owns this task as `Amit-composer-sum-cast-private-account-20261205`. See `opencode-standdown.md`. Do not start from OpenCode.
+
 CSRF ([PR #16](https://github.com/amit0604/Expenser/pull/16)) is done / merging. You have a **new** security task.
 
 Repo: https://github.com/amit0604/Expenser.git  
