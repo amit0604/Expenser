@@ -52,8 +52,10 @@ pub trait BankProvider: Send + Sync {
     fn name(&self) -> &'static str;
 
     /// Begin an OAuth / consent link flow.
-    /// Returns a URL to redirect the user to, plus a state token for CSRF.
-    async fn link_url(&self, redirect_uri: &str) -> Result<(String, String), String>;
+    /// Returns the URL to redirect the user to. `state` is generated and bound
+    /// to the session by the caller (see `oauth_state`); providers must embed it
+    /// verbatim and must never invent their own.
+    async fn link_url(&self, redirect_uri: &str, state: &str) -> Result<String, String>;
 
     /// Complete the OAuth flow after the user returns.
     /// Returns the token bundle to store in `bank_connections`.
@@ -89,11 +91,9 @@ impl BankProvider for StubProvider {
         "stub"
     }
 
-    async fn link_url(&self, redirect_uri: &str) -> Result<(String, String), String> {
-        // Return a fake redirect URL and a fixed state token.
-        let state = Uuid::new_v4().to_string();
-        let url = format!("{redirect_uri}?code=stub_code&state={state}");
-        Ok((url, state))
+    async fn link_url(&self, redirect_uri: &str, state: &str) -> Result<String, String> {
+        // Return a fake redirect URL that echoes the caller-supplied state.
+        Ok(format!("{redirect_uri}?code=stub_code&state={state}"))
     }
 
     async fn exchange_code(

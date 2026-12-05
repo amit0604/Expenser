@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
 use super::{
-    encryption,
+    encryption, oauth_state,
     provider::{BankProvider as _, StubProvider, TokenBundle},
     repository,
 };
@@ -51,9 +51,9 @@ impl Provider {
         }
     }
 
-    async fn link_url(&self, redirect_uri: &str) -> Result<(String, String), String> {
+    async fn link_url(&self, redirect_uri: &str, state: &str) -> Result<String, String> {
         match self {
-            Self::Stub(p) => p.link_url(redirect_uri).await,
+            Self::Stub(p) => p.link_url(redirect_uri, state).await,
         }
     }
 
@@ -82,6 +82,16 @@ impl Provider {
         match self {
             Self::Stub(p) => p.revoke(token_bundle).await,
         }
+    }
+}
+
+/// Bind an OAuth state to the authenticated session, never to request input.
+fn binding<'a>(current: &CurrentUser, provider: &'a str) -> oauth_state::StateBinding<'a> {
+    oauth_state::StateBinding {
+        session_id: current.session_id,
+        user_id: current.user.id,
+        household_id: current.household.id,
+        provider,
     }
 }
 
@@ -159,12 +169,13 @@ pub async fn list_sync_jobs(
 /// Begin the OAuth link flow — returns a redirect URL.
 pub async fn link(
     State(state): State<AppState>,
-    _current: CurrentUser,
+    current: CurrentUser,
     JsonBody(payload): JsonBody<LinkRequest>,
 ) -> Result<Json<LinkResponse>, ApiError> {
     let provider = Provider::new(&payload.provider)?;
-    let (redirect_url, oauth_state) = provider
-        .link_url(&redirect_uri(&state))
+    let oauth_state = oauth_state::issue(&state.db, binding(&current, &payload.provider)).await?;
+    let redirect_url = provider
+        .link_url(&redirect_uri(&state), &oauth_state)
         .await
         .map_err(|e| ApiError::bad_request("provider_error", &e))?;
     Ok(Json(LinkResponse {
@@ -180,6 +191,23 @@ pub async fn connect(
     JsonBody(payload): JsonBody<ConnectRequest>,
 ) -> Result<impl IntoResponse, ApiError> {
     let provider = Provider::new(&payload.provider)?;
+
+    // The state must have been issued to *this* session/user/household for
+    // *this* provider, be unexpired, and is spent here (single use). Reasons are
+    // deliberately not distinguished in the response.
+    if !oauth_state::consume(
+        &state.db,
+        binding(&current, &payload.provider),
+        &payload.state,
+    )
+    .await?
+    {
+        return Err(ApiError::bad_request(
+            "invalid_oauth_state",
+            "The bank link request is invalid or has expired. Start again.",
+        ));
+    }
+
     let token_bundle: TokenBundle = provider
         .exchange_code(&payload.code, &payload.state, &redirect_uri(&state))
         .await
