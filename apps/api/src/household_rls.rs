@@ -75,6 +75,20 @@ mod tests {
 
         sqlx::query(
             r#"
+            INSERT INTO household_members (household_id, user_id, role)
+            VALUES ($1, $2, 'owner'), ($3, $4, 'owner')
+            "#,
+        )
+        .bind(household_a)
+        .bind(user_a)
+        .bind(household_b)
+        .bind(user_b)
+        .execute(&mut *tx)
+        .await
+        .expect("memberships");
+
+        sqlx::query(
+            r#"
             INSERT INTO accounts (household_id, owner_user_id, name, type, currency, visibility)
             VALUES
               ($1, $2, 'Cash A', 'cash', 'ILS', 'household'),
