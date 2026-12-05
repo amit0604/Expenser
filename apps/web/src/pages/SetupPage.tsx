@@ -190,7 +190,7 @@ export function SetupPage({ onDone }: { onDone: () => void }) {
           {/* Section: Preferences */}
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest text-slate-500 mb-3">
-              Money &amp; locale
+              Money &amp; local
             </p>
             <div className="space-y-3">
               <Field label="Base currency" error={fieldErrors.baseCurrency}>
@@ -207,7 +207,7 @@ export function SetupPage({ onDone }: { onDone: () => void }) {
                 </select>
               </Field>
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Locale" error={fieldErrors.locale}>
+                <Field label="Local" error={fieldErrors.locale}>
                   <select
                     className={selectClass}
                     value={form.locale}
