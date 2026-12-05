@@ -69,9 +69,7 @@ fn generate_code_string() -> String {
     use rand::Rng;
     const CHARS: &[u8] = b"ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     let mut rng = rand::thread_rng();
-    (0..10)
-        .map(|_| CHARS[rng.gen_range(0..CHARS.len())] as char)
-        .collect()
+    (0..10).map(|_| CHARS[rng.gen_range(0..CHARS.len())] as char).collect()
 }
 
 pub(crate) fn verify_recovery_code(hashes: &[String], code: &str) -> Option<usize> {
@@ -87,7 +85,10 @@ pub(crate) fn verify_recovery_code(hashes: &[String], code: &str) -> Option<usiz
 // DB helpers
 // ---------------------------------------------------------------------------
 
-async fn get_totp_state(db: &PgPool, user_id: Uuid) -> Result<(bool, Option<String>), sqlx::Error> {
+async fn get_totp_state(
+    db: &PgPool,
+    user_id: Uuid,
+) -> Result<(bool, Option<String>), sqlx::Error> {
     sqlx::query_as::<_, (bool, Option<String>)>(
         "SELECT totp_enabled, totp_secret_enc FROM users WHERE id = $1",
     )
@@ -164,10 +165,7 @@ pub async fn setup(
     totp.account_name = current.user.email.clone();
     let provisioning_uri = totp.get_url();
 
-    Ok(Json(SetupResponse {
-        secret_b32,
-        provisioning_uri,
-    }))
+    Ok(Json(SetupResponse { secret_b32, provisioning_uri }))
 }
 
 /// Verify the user's first code and store the encrypted secret + recovery codes.
@@ -178,24 +176,17 @@ pub async fn enable(
 ) -> Result<Json<EnableResponse>, ApiError> {
     // Decode and verify.
     let secret = totp_rs::Secret::Encoded(payload.secret_b32.clone());
-    let secret_bytes = secret
-        .to_bytes()
+    let secret_bytes = secret.to_bytes()
         .map_err(|_| ApiError::bad_request("invalid_secret", "Invalid TOTP secret."))?;
 
     if !verify_totp(&secret_bytes, &payload.code) {
-        return Err(ApiError::bad_request(
-            "invalid_code",
-            "TOTP code is invalid or expired.",
-        ));
+        return Err(ApiError::bad_request("invalid_code", "TOTP code is invalid or expired."));
     }
 
     // Check not already enabled.
     let (enabled, _) = get_totp_state(&state.db, current.user.id).await?;
     if enabled {
-        return Err(ApiError::bad_request(
-            "already_enabled",
-            "2FA is already enabled.",
-        ));
+        return Err(ApiError::bad_request("already_enabled", "2FA is already enabled."));
     }
 
     // Encrypt secret.
@@ -224,9 +215,7 @@ pub async fn enable(
     )
     .await;
 
-    Ok(Json(EnableResponse {
-        recovery_codes: plaintext_codes,
-    }))
+    Ok(Json(EnableResponse { recovery_codes: plaintext_codes }))
 }
 
 /// Disable 2FA after verifying the user's password.
@@ -251,20 +240,14 @@ pub async fn disable(
 
     // Verify password.
     if !verify_pw(&payload.password, &pw_hash).unwrap_or(false) {
-        return Err(ApiError::bad_request(
-            "invalid_password",
-            "Password is incorrect.",
-        ));
+        return Err(ApiError::bad_request("invalid_password", "Password is incorrect."));
     }
 
     // Verify current TOTP code.
     if let Some(enc) = secret_enc {
         let secret_bytes = encryption::decrypt(&state.bank_key, &enc)?;
         if !verify_totp(&secret_bytes, &payload.code) {
-            return Err(ApiError::bad_request(
-                "invalid_code",
-                "TOTP code is invalid.",
-            ));
+            return Err(ApiError::bad_request("invalid_code", "TOTP code is invalid."));
         }
     }
 
