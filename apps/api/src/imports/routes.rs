@@ -332,19 +332,18 @@ pub async fn preview(
     let mut has_header_str: Option<String> = None;
     let mut column_map_str: Option<String> = None;
 
-    while let Some(field) = multipart
-        .next_field()
-        .await
-        .map_err(|e| ApiError::bad_request("multipart_error", e.to_string()))?
-    {
+    while let Some(field) = multipart.next_field().await.map_err(|_| {
+        tracing::debug!("multipart parse failed");
+        ApiError::bad_request("multipart_error", "The upload could not be parsed.")
+    })? {
         let name = field.name().unwrap_or("").to_owned();
         match name.as_str() {
             "file" => {
                 filename = field.file_name().map(|s| s.to_owned());
-                let bytes = field
-                    .bytes()
-                    .await
-                    .map_err(|e| ApiError::bad_request("file_read_error", e.to_string()))?;
+                let bytes = field.bytes().await.map_err(|_| {
+                    tracing::debug!("multipart field read failed");
+                    ApiError::bad_request("file_read_error", "The uploaded file could not be read.")
+                })?;
                 if bytes.len() > 10 * 1024 * 1024 {
                     return Err(ApiError::bad_request(
                         "file_too_large",

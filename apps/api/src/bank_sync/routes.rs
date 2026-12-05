@@ -40,13 +40,25 @@ enum Provider {
     Stub(StubProvider),
 }
 
+const PROVIDER_ERROR_MESSAGE: &str =
+    "The bank provider could not complete the request. Try again later.";
+const SYNC_ERROR_MESSAGE: &str = "The bank provider could not complete the sync. Try again later.";
+
+/// Provider errors may contain upstream response bodies, account identifiers,
+/// or transport details. Log the failure server-side; clients get a stable,
+/// non-sensitive envelope.
+fn provider_failure(operation: &'static str, error: &str) -> ApiError {
+    tracing::warn!(operation, error = %error, "bank provider request failed");
+    ApiError::bad_request("provider_error", PROVIDER_ERROR_MESSAGE)
+}
+
 impl Provider {
     fn new(name: &str) -> Result<Self, ApiError> {
         match name {
             "stub" => Ok(Self::Stub(StubProvider)),
-            other => Err(ApiError::bad_request(
+            _ => Err(ApiError::bad_request(
                 "unknown_provider",
-                format!("Unknown provider: {other}. Supported: stub"),
+                "Unknown bank provider. Supported: stub.",
             )),
         }
     }
@@ -170,20 +182,22 @@ pub async fn list_sync_jobs(
 pub async fn link(
     State(state): State<AppState>,
     current: CurrentUser,
+    client: crate::auth::ClientInfo,
     JsonBody(payload): JsonBody<LinkRequest>,
 ) -> Result<Json<LinkResponse>, ApiError> {
+    if let Err(retry_after) = state
+        .rate_limiter
+        .check(crate::rate_limit::Bucket::BankLink, client.ip)
+    {
+        return Err(ApiError::rate_limited(retry_after));
+    }
+
     let provider = Provider::new(&payload.provider)?;
     let oauth_state = oauth_state::issue(&state.db, binding(&current, &payload.provider)).await?;
     let redirect_url = provider
         .link_url(&redirect_uri(&state), &oauth_state)
         .await
-        .map_err(|e| {
-            tracing::warn!(error = %e, "bank provider link_url failed");
-            ApiError::bad_request(
-                "provider_error",
-                "Bank linking is temporarily unavailable. Try again.",
-            )
-        })?;
+        .map_err(|e| provider_failure("link", &e))?;
     Ok(Json(LinkResponse {
         redirect_url,
         state: oauth_state,
@@ -194,8 +208,16 @@ pub async fn link(
 pub async fn connect(
     State(state): State<AppState>,
     current: CurrentUser,
+    client: crate::auth::ClientInfo,
     JsonBody(payload): JsonBody<ConnectRequest>,
 ) -> Result<impl IntoResponse, ApiError> {
+    if let Err(retry_after) = state
+        .rate_limiter
+        .check(crate::rate_limit::Bucket::BankConnect, client.ip)
+    {
+        return Err(ApiError::rate_limited(retry_after));
+    }
+
     let provider = Provider::new(&payload.provider)?;
 
     // The state must have been issued to *this* session/user/household for
@@ -217,13 +239,7 @@ pub async fn connect(
     let token_bundle: TokenBundle = provider
         .exchange_code(&payload.code, &payload.state, &redirect_uri(&state))
         .await
-        .map_err(|e| {
-            tracing::warn!(error = %e, "bank provider exchange_code failed");
-            ApiError::bad_request(
-                "provider_error",
-                "Could not complete bank linking. Start again.",
-            )
-        })?;
+        .map_err(|e| provider_failure("connect", &e))?;
 
     let token_json = serde_json::to_string(&token_bundle).map_err(|_| ApiError::internal())?;
     let token_enc = encryption::encrypt(&state.bank_key, token_json.as_bytes())?;
@@ -295,6 +311,7 @@ pub async fn sync_now(
     let result = provider.sync(&token_bundle, None).await;
     match result {
         Err(e) => {
+            tracing::warn!(error = %e, connection_id = %conn.id, "bank provider sync failed");
             repository::finish_sync_job(
                 &state.db,
                 job.id,
@@ -303,16 +320,12 @@ pub async fn sync_now(
                     fetched_count: 0,
                     imported_count: 0,
                     skipped_count: 0,
-                    error_message: Some(e.clone()),
+                    error_message: Some(SYNC_ERROR_MESSAGE.to_owned()),
                 },
             )
             .await?;
             repository::update_after_sync(&state.db, conn.id, "error").await?;
-            tracing::warn!(error = %e, connection_id = %conn.id, "bank provider sync failed");
-            Err(ApiError::bad_request(
-                "sync_error",
-                "Bank sync failed. Try again later.",
-            ))
+            Err(ApiError::bad_request("sync_error", SYNC_ERROR_MESSAGE))
         }
         Ok((txns, _cursor)) => {
             let fetched = txns.len() as i32;

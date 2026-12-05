@@ -27,12 +27,25 @@ async function handleResponse<T>(response: Response): Promise<T> {
   if (response.status === 204) return undefined as T
   const data = await response.json()
   if (!response.ok) {
-    throw new ApiError(
-      response.status,
-      data.error ?? 'unknown_error',
-      data.message ?? 'An unexpected error occurred.',
-      data.fields,
-    )
+    // API envelope: `{ error: { code, message, fields? } }`.
+    // Never surface non-envelope shapes as raw provider/internal strings.
+    const detail =
+      data && typeof data === 'object' && data.error && typeof data.error === 'object'
+        ? data.error
+        : null
+    const code =
+      (detail && typeof detail.code === 'string' && detail.code) ||
+      (typeof data?.error === 'string' ? data.error : null) ||
+      'unknown_error'
+    const message =
+      (detail && typeof detail.message === 'string' && detail.message) ||
+      (typeof data?.message === 'string' ? data.message : null) ||
+      'An unexpected error occurred.'
+    const fields =
+      detail && detail.fields && typeof detail.fields === 'object'
+        ? (detail.fields as Record<string, string>)
+        : undefined
+    throw new ApiError(response.status, code, message, fields)
   }
   return data as T
 }
