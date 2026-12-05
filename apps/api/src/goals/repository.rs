@@ -135,26 +135,31 @@ pub async fn update_goal(
     goal_id: Uuid,
     household_id: Uuid,
     viewer_user_id: Uuid,
+    can_manage_shared: bool,
     input: UpdateGoal,
 ) -> Result<Option<GoalRow>, sqlx::Error> {
     sqlx::query_as::<_, GoalRow>(
         r#"
         UPDATE goals
-        SET name        = COALESCE($4, name),
-            target_minor = COALESCE($5, target_minor),
-            target_date  = CASE WHEN $6 THEN $7 ELSE target_date END,
-            account_id   = CASE WHEN $8 THEN $9 ELSE account_id END,
-            status       = COALESCE($10, status),
+        SET name        = COALESCE($5, name),
+            target_minor = COALESCE($6, target_minor),
+            target_date  = CASE WHEN $7 THEN $8 ELSE target_date END,
+            account_id   = CASE WHEN $9 THEN $10 ELSE account_id END,
+            status       = COALESCE($11, status),
             updated_at   = now()
         WHERE id = $1
           AND household_id = $2
-          AND (owner_user_id IS NULL OR owner_user_id = $3)
+          AND (
+            owner_user_id = $3
+            OR (owner_user_id IS NULL AND $4)
+          )
         RETURNING *
         "#,
     )
     .bind(goal_id)
     .bind(household_id)
     .bind(viewer_user_id)
+    .bind(can_manage_shared)
     .bind(input.name)
     .bind(input.target_minor)
     .bind(input.target_date.is_some())
