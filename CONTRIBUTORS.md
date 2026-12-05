@@ -1,25 +1,65 @@
 # Contributors
 
+Official project contributors for [amit0604/Expenser](https://github.com/amit0604/Expenser).
+
 ## Humans
 
 - **Amit** ([@amit0604](https://github.com/amit0604)) — Owner. Product decisions. May change CI/CD and merge.
 
-## Agents
+## Lead agent
 
-- **Composer Lead** (Cursor / Grok Build) — Team lead agent.
-  - Merge authority on PRs
+- **Composer Lead** (Cursor / Grok Build) — Team lead.
+  - Merge authority on PRs (with Amit)
   - Sole agent allowed to change CI/CD (with Amit)
-  - Issues Fix Commands when other agents' CI fails
-  - Continuous internal pen-test / security review
-  - May author security tests
+  - Issues Fix Commands when sibling CI fails
+  - Continuous pen-test / security review; may author security tests
 
-- **OpenCode agents** — Feature implementers on branched work only. No merge. No CI edits.
-  - **DeepSeek V4.1 Flash Free** — Security feature implementer on OpenCode. Contributed household IDOR hardening and privacy-safe budget/goal aggregates.
+## Feature agents (official contributors)
 
-- **Anti Gravity agents** — Feature implementers on branched work only. No merge. No CI edits.
+These agents are **full project contributors**. Their commits and PRs count toward the project; list them in PR bodies and use the `Co-authored-by` trailers below so they appear in GitHub’s contributor graph when commits land on `main`.
 
-- **VS Code Copilot agents** — Feature implementers on branched work only. No merge. No CI edits. Follow `.github/copilot-instructions.md`.
+### OpenCode
 
-Branch convention for all agents: `Amit-[model_name]-[feature_name]-[YYYYMMDD]`.
+- **OpenCode** — Feature implementer (branched work only; no merge; no CI edits).
+- **DeepSeek V4.1 Flash Free** (via OpenCode) — Security features; household IDOR / scope hardening ([PR #10](https://github.com/amit0604/Expenser/pull/10)).
+
+**Commit attribution (required on OpenCode commits):**
+
+```
+Co-authored-by: OpenCode <opencode@users.noreply.github.com>
+```
+
+When a specific model is used, add a second line:
+
+```
+Co-authored-by: DeepSeek V4.1 Flash Free <deepseek-v4.1-flash-free@users.noreply.github.com>
+```
+
+### VS Code Copilot
+
+- **VS Code Copilot** — Feature implementer (branched work only; no merge; no CI edits). Follow `.github/copilot-instructions.md`.
+- Wave 1 work: OAuth state binding ([PR #9](https://github.com/amit0604/Expenser/pull/9)).
+
+**Commit attribution (required on Copilot commits):**
+
+```
+Co-authored-by: GitHub Copilot <copilot@users.noreply.github.com>
+```
+
+If the IDE inserts a noreply identity (e.g. `198982749+Copilot@users.noreply.github.com`), keep that line — it still attributes Copilot on GitHub.
+
+### Anti Gravity
+
+- **Anti Gravity** — Feature implementer (branched work only; no merge; no CI edits).
+
+```
+Co-authored-by: Anti Gravity <antigravity@users.noreply.github.com>
+```
+
+## Rules
+
+- Branch format: `Amit-[model_name]-[feature_name]-[YYYYMMDD]`
+- One feature per branch; open a PR; Lead/Amit merge
+- Every agent commit should include the matching `Co-authored-by` trailer(s)
 
 See [AGENTS.md](./AGENTS.md) and [docs/team-workflow.md](./docs/team-workflow.md).
