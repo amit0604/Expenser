@@ -9,7 +9,7 @@ alwaysApply: true
 - Never commit or push directly to `main`
 - One concern per branch; open a PR when the feature is done
 - Do not rebase or force-push onto another agent's branch
-- Prefer free-tier models; alternate OpenCode / Anti Gravity / Cursor when quota runs out
+- Prefer free-tier models; alternate OpenCode / Anti Gravity / VS Code Copilot / Cursor when quota runs out
 - Only Amit and Lead (Composer) may merge PRs or change `.github/workflows/**`
 - On CI failure: do not patch workflows; wait for Lead Fix Command
 - Follow `AGENTS.md` and `docs/team-workflow.md`

@@ -17,6 +17,8 @@
 
 - **Anti Gravity agents** — Feature implementers on branched work only. No merge. No CI edits.
 
+- **VS Code Copilot agents** — Feature implementers on branched work only. No merge. No CI edits. Follow `.github/copilot-instructions.md`.
+
 Branch convention for all agents: `Amit-[model_name]-[feature_name]-[YYYYMMDD]`.
 
 See [AGENTS.md](./AGENTS.md) and [docs/team-workflow.md](./docs/team-workflow.md).

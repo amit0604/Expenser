@@ -1,4 +1,4 @@
-# Team workflow (Grok Build + OpenCode + Anti Gravity)
+# Team workflow (Grok Build + OpenCode + Anti Gravity + VS Code Copilot)
 
 ## Operating model
 
@@ -12,11 +12,14 @@ Lead = Composer on Cursor / Grok Build
     │  - merges to main
     │  - owns CI/CD changes
     │
-    ├── OpenCode (free models)  → feature branches → PRs
-    └── Anti Gravity (free)     → feature branches → PRs
+    ├── OpenCode (free models)     → feature branches → PRs
+    ├── Anti Gravity (free)        → feature branches → PRs
+    └── VS Code Copilot (free tier when possible) → feature branches → PRs
 ```
 
-Alternate OpenCode and Anti Gravity when free-tier limits hit. Lead may also implement critical security fixes directly.
+Alternate OpenCode, Anti Gravity, and Copilot when free-tier limits hit. Lead may also implement critical security fixes directly.
+
+Copilot always loads `.github/copilot-instructions.md`. First assignment: `docs/agent-prompts/copilot-first-prompt.md`.
 
 ## Starting work
 
