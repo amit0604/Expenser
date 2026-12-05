@@ -36,6 +36,11 @@ There are two CSRF PRs. **Own only one:**
 - Restart DeepSeek IDOR (#10 already merged; #11 closed)
 - Take W1-5 prod-guards (assigned to Copilot)
 
-## Attribution
+## Attribution (required)
 
-Use Co-authored-by for Big Pickle per `docs/agent-prompts/attribution-snippet.md` if present.
+```
+Co-authored-by: OpenCode <opencode@users.noreply.github.com>
+Co-authored-by: Big Pickle <bigpickle@users.noreply.github.com>
+```
+
+See `docs/agent-prompts/attribution-snippet.md`. Big Pickle is an official contributor (`CONTRIBUTORS.md`).

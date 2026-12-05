@@ -20,8 +20,12 @@ These agents are **full project contributors**. Their commits and PRs count towa
 
 ### OpenCode
 
-- **OpenCode** — Feature implementer (branched work only; no merge; no CI edits).
-- **DeepSeek V4.1 Flash Free** (via OpenCode) — Security features; household IDOR / scope hardening ([PR #10](https://github.com/amit0604/Expenser/pull/10)).
+- **OpenCode** — Feature implementer host (branched work only; no merge; no CI edits).
+
+#### Official models via OpenCode
+
+- **DeepSeek** (e.g. DeepSeek V4.1 Flash Free) — Official contributor. Household IDOR / scope hardening ([PR #10](https://github.com/amit0604/Expenser/pull/10)). Alternate when quota allows.
+- **Big Pickle** — Official contributor. Continues OpenCode Wave 1 work when DeepSeek hit message limits (CSRF [PR #16](https://github.com/amit0604/Expenser/pull/16)); kickstart `docs/agent-prompts/kickstart-opencode-bigpickle.md`.
 
 **Commit attribution (required on OpenCode commits):**
 
@@ -29,10 +33,17 @@ These agents are **full project contributors**. Their commits and PRs count towa
 Co-authored-by: OpenCode <opencode@users.noreply.github.com>
 ```
 
-When a specific model is used, add a second line:
+When DeepSeek is the model, add:
 
 ```
+Co-authored-by: DeepSeek <deepseek@users.noreply.github.com>
 Co-authored-by: DeepSeek V4.1 Flash Free <deepseek-v4.1-flash-free@users.noreply.github.com>
+```
+
+When Big Pickle is the model, add:
+
+```
+Co-authored-by: Big Pickle <bigpickle@users.noreply.github.com>
 ```
 
 ### VS Code Copilot
