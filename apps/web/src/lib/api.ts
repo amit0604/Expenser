@@ -172,7 +172,10 @@ export type MemberView = {
 // Setup / status queries
 // ---------------------------------------------------------------------------
 
-export type SetupStatus = { needsSetup: boolean }
+export type SetupStatus = {
+  needsSetup: boolean
+  publicSignupEnabled?: boolean
+}
 
 export function useSetupStatus() {
   return useQuery({
@@ -194,14 +197,54 @@ export type SetupRequest = {
   timezone: string
 }
 
+export type SignupRequest = SetupRequest
+
 export function useSetup() {
   const qc = useQueryClient()
   return useMutation({
     mutationFn: (body: SetupRequest) => postJson<AuthPayload>('/api/setup', body),
     onSuccess: (data) => {
       qc.setQueryData(['me'], data)
-      qc.setQueryData(['setup-status'], { needsSetup: false })
+      qc.setQueryData(['setup-status'], {
+        needsSetup: false,
+        publicSignupEnabled: true,
+      })
     },
+  })
+}
+
+export function useSignup() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (body: SignupRequest) => postJson<AuthPayload>('/api/auth/signup', body),
+    onSuccess: (data) => {
+      qc.setQueryData(['me'], data)
+      qc.setQueryData(['setup-status'], {
+        needsSetup: false,
+        publicSignupEnabled: true,
+      })
+    },
+  })
+}
+
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (body: { email: string }) =>
+      postJson<{ ok: boolean; message: string }>('/api/auth/forgot-password', body),
+  })
+}
+
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: (body: { token: string; password: string }) =>
+      postJson<{ ok: boolean }>('/api/auth/reset-password', body),
+  })
+}
+
+export function useVerifyEmail() {
+  return useMutation({
+    mutationFn: (body: { token: string }) =>
+      postJson<{ ok: boolean }>('/api/auth/verify-email', body),
   })
 }
 

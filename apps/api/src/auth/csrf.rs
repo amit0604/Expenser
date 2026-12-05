@@ -16,7 +16,14 @@ pub const CSRF_HEADER: &str = "x-csrf-token";
 
 /// Mutating routes that run before a session (and therefore a CSRF cookie)
 /// exists. They stay protected by the strict `Origin` check instead.
-const PRE_SESSION_EXEMPT: &[&str] = &["/api/setup", "/api/auth/login"];
+const PRE_SESSION_EXEMPT: &[&str] = &[
+    "/api/setup",
+    "/api/auth/login",
+    "/api/auth/signup",
+    "/api/auth/verify-email",
+    "/api/auth/forgot-password",
+    "/api/auth/reset-password",
+];
 
 fn is_exempt(path: &str) -> bool {
     PRE_SESSION_EXEMPT.contains(&path)

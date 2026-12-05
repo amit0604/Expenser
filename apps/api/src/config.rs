@@ -96,6 +96,9 @@ pub struct Config {
     pub enable_demo_bank_provider: bool,
     /// Salt Edge credentials when live IL bank linking is enabled.
     pub salt_edge: Option<crate::bank_sync::salt_edge::SaltEdgeConfig>,
+    /// When true, `POST /api/auth/signup` creates a new household + owner.
+    /// Defaults on in development; must be explicit in production.
+    pub enable_public_signup: bool,
 }
 
 impl Config {
@@ -210,6 +213,20 @@ impl Config {
             _ => bail!("SALT_EDGE_APP_ID and SALT_EDGE_SECRET must both be set, or both omitted"),
         };
 
+        let enable_public_signup = match value(&lookup, "ENABLE_PUBLIC_SIGNUP").unwrap_or_else(
+            || {
+                if production {
+                    "false".to_owned()
+                } else {
+                    "true".to_owned()
+                }
+            },
+        ) {
+            value if value.eq_ignore_ascii_case("true") || value == "1" => true,
+            value if value.eq_ignore_ascii_case("false") || value == "0" => false,
+            value => bail!("ENABLE_PUBLIC_SIGNUP must be true or false, got {value:?}"),
+        };
+
         Ok(Self {
             bind_addr,
             database_url,
@@ -221,6 +238,7 @@ impl Config {
             bank_primary_country,
             enable_demo_bank_provider,
             salt_edge,
+            enable_public_signup,
         })
     }
 
@@ -306,6 +324,7 @@ mod tests {
         assert_eq!(config.bank_primary_country, "IL");
         assert!(config.enable_demo_bank_provider);
         assert!(config.salt_edge.is_none());
+        assert!(config.enable_public_signup);
     }
 
     #[test]
@@ -326,6 +345,7 @@ mod tests {
         let config = Config::from_lookup(lookup(&production_env()))
             .expect("complete production config should parse");
         assert!(!config.enable_demo_bank_provider);
+        assert!(!config.enable_public_signup);
     }
 
     #[test]

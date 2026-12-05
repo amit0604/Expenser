@@ -11,12 +11,10 @@ import { SettingsPage } from './pages/SettingsPage'
 import { TransactionsPage } from './pages/TransactionsPage'
 
 // Root route: wraps everything in AuthGate so unauthenticated users hit
-// Login/Setup before reaching any child route.
+// Login/Setup/public flows before reaching any child route.
 const rootRoute = createRootRoute({
   component: () => (
-    <AuthGate>
-      {(auth) => <AppShell auth={auth} />}
-    </AuthGate>
+    <AuthGate>{(auth) => <AppShell auth={auth} />}</AuthGate>
   ),
 })
 
@@ -68,6 +66,57 @@ const settingsRoute = createRoute({
   component: SettingsPage,
 })
 
+// Public paths are rendered by AuthGate; these registrations keep the URL valid.
+const PublicStub = () => null
+
+const signupRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/signup',
+  component: PublicStub,
+})
+
+const forgotRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/forgot-password',
+  component: PublicStub,
+})
+
+const resetRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/reset-password',
+  validateSearch: (search: Record<string, unknown>) => ({
+    token: typeof search.token === 'string' ? search.token : undefined,
+  }),
+  component: PublicStub,
+})
+
+const verifyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/verify-email',
+  validateSearch: (search: Record<string, unknown>) => ({
+    token: typeof search.token === 'string' ? search.token : undefined,
+  }),
+  component: PublicStub,
+})
+
+const privacyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/privacy',
+  component: PublicStub,
+})
+
+const termsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/terms',
+  component: PublicStub,
+})
+
+const securityRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/security',
+  component: PublicStub,
+})
+
 const routeTree = rootRoute.addChildren([
   dashboardRoute,
   accountsRoute,
@@ -77,6 +126,13 @@ const routeTree = rootRoute.addChildren([
   goalsRoute,
   bankSyncRoute,
   settingsRoute,
+  signupRoute,
+  forgotRoute,
+  resetRoute,
+  verifyRoute,
+  privacyRoute,
+  termsRoute,
+  securityRoute,
 ])
 
 export const router = createRouter({

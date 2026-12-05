@@ -161,6 +161,6 @@ Branch format: `Amit-[model_name]-[feature_name]-[YYYYMMDD]`. Only Amit and the 
 |---|---|---|
 | M0–M6 | Skeleton → bank sync (demo) | ✅ in v0.1.0 |
 | M7 | Self-host release | ✅ in v0.1.0 |
-| M8 | Public readiness | 🚧 groundwork — see [docs/milestones/M8.md](./docs/milestones/M8.md) |
+| M8 | Public readiness | 🚧 in progress — signup/email/RLS/legal landing; see [docs/milestones/M8.md](./docs/milestones/M8.md) |
 
 See [PLAN.md](./PLAN.md#12-milestones) for definitions of done. Board: [docs/orchestration-m8.md](./docs/orchestration-m8.md).

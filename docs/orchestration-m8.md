@@ -6,12 +6,12 @@ Public readiness after family preview `v0.1.0`.
 
 | ID | Package | Owner | Branch / PR | Status |
 |---|---|---|---|---|
-| M8-0 | Evergreen UI aligned to README screenshots | Lead (Composer) | `Amit-composer-evergreen-ui-m8-ground-20261206` | In progress |
-| M8-1 | Public signup | TBD (feature agent) | [#34](https://github.com/amit0604/Expenser/issues/34) | Ready to start |
-| M8-2 | Email verification + password reset | TBD | [#35](https://github.com/amit0604/Expenser/issues/35) | Blocked on M8-1 + SMTP decision |
-| M8-3 | Tenant isolation (RLS) | TBD | [#36](https://github.com/amit0604/Expenser/issues/36) | Ready to start (parallel) |
+| M8-0 | Evergreen UI aligned to README screenshots | Lead (Composer) | [#40](https://github.com/amit0604/Expenser/pull/40) | ✅ merged |
+| M8-1 | Public signup | Lead (Composer) | [#34](https://github.com/amit0604/Expenser/issues/34) · this PR | In progress |
+| M8-2 | Email verification + password reset | Lead (Composer) | [#35](https://github.com/amit0604/Expenser/issues/35) · LogMailer scaffold | In progress (SMTP later) |
+| M8-3 | Tenant isolation (RLS) | Lead (Composer) | [#36](https://github.com/amit0604/Expenser/issues/36) · GUC + policies | In progress |
 | M8-4 | Salt Edge production | TBD | [#37](https://github.com/amit0604/Expenser/issues/37) · builds on #30 | Ready (needs secrets) |
-| M8-5 | Legal + trust pages | TBD | [#38](https://github.com/amit0604/Expenser/issues/38) | Ready (parallel) |
+| M8-5 | Legal + trust pages | Lead (Composer) | [#38](https://github.com/amit0604/Expenser/issues/38) · this PR | In progress |
 | M8-6 | Load + security gate | Lead | [#39](https://github.com/amit0604/Expenser/issues/39) | After M8-1…M8-5 |
 
 ## Open decisions (Owner: Amit)

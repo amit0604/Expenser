@@ -102,7 +102,10 @@ export type AuthPayload = {
   role: Role
 }
 
-export type SetupStatus = { needsSetup: boolean }
+export type SetupStatus = {
+  needsSetup: boolean
+  publicSignupEnabled?: boolean
+}
 
 export type SetupRequest = {
   displayName: string
@@ -115,10 +118,19 @@ export type SetupRequest = {
   timezone: string
 }
 
+/** Public signup uses the same payload shape as first-run setup. */
+export type SignupRequest = SetupRequest
+
 export type LoginRequest = {
   email: string
   password: string
 }
+
+export type ForgotPasswordRequest = { email: string }
+
+export type ResetPasswordRequest = { token: string; password: string }
+
+export type VerifyEmailRequest = { token: string }
 
 export type ProfileUpdateRequest = {
   displayName?: string
