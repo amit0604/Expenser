@@ -8,13 +8,15 @@ Multi-agent team for [amit0604/Expenser](https://github.com/amit0604/Expenser.gi
 |---|---|---|
 | Owner | Amit | Final product decisions; may change CI/CD |
 | Lead | Composer (Cursor / Grok Build) | Merge PRs; change CI/CD; pen-test; issue fix commands; create security tests |
-| Feature agents (official contributors) | OpenCode (+ DeepSeek, Big Pickle), Anti Gravity, VS Code Copilot (free-tier where possible) | Feature/fix branches only; never merge; never edit CI/CD; listed in CONTRIBUTORS.md; use Co-authored-by on commits |
+| Feature agents (official contributors) | OpenCode (+ DeepSeek, Big Pickle), Anti Gravity, VS Code Copilot (free-tier where possible) | Feature branches + PRs; **may merge own PR after Lead approval**; never edit CI/CD; Co-authored-by required |
 
 Only **Amit** and **Lead** may:
 
-- Merge or accept PRs
 - Modify `.github/workflows/**`, CI secrets, branch protection
 - Change this handbook or `CODEOWNERS`
+- Override or revoke a merge approval
+
+**Feature agents may merge to `main`** only under Lead supervision (see Merge policy below).
 
 ## Branch naming (mandatory)
 
@@ -42,9 +44,23 @@ Rules:
 
 1. Feature complete on your branch
 2. Local checks green (see README Checks)
-3. Security impact reviewed (authz, CSRF, encryption, IDOR)
-4. Open a PR against `main` with summary + test plan
-5. Stop. Wait for Lead review / merge. Do not self-merge.
+3. Security impact called out in the PR (authz, CSRF, encryption, IDOR)
+4. Open a PR against `main` with summary + test plan + required `Co-authored-by` trailers on commits
+5. Wait for Lead **security supervision** comment
+6. After Lead posts `LGTM — approved to merge`, **you may merge your own PR** (merge commit preferred so your authorship lands on `main` for GitHub credit)
+
+## Merge policy (supervised)
+
+```
+Branch → PR → CI green → Lead security review → "LGTM — approved to merge" → feature agent merges own PR
+```
+
+- **Never push commits straight to `main`** — always use a PR.
+- Lead reviews for security, duplication, and vulnerabilities before approval.
+- If Lead says `BLOCK` or posts a Fix Command, do **not** merge until fixed and re-approved.
+- Do **not** merge someone else’s PR unless Lead explicitly assigns you.
+- Do **not** enable auto-merge without Lead approval.
+- Squash only if Lead asks; otherwise **merge commit** keeps contributor graph clearer.
 
 ## Owner alerts (GitHub only)
 

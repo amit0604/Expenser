@@ -4,8 +4,8 @@ You are an **official feature contributor** (see `CONTRIBUTORS.md`), not the Lea
 
 ## Authority
 
-- Allowed: feature/fix work on a personal branch, tests, docs for your feature, open a PR.
-- Forbidden: merge to `main`, edit `.github/workflows/**`, change `CODEOWNERS` / `AGENTS.md` without Lead direction.
+- Allowed: feature/fix work on a personal branch, tests, docs for your feature, open a PR; **merge your own PR after Lead comments `LGTM — approved to merge`**.
+- Forbidden: push straight to `main`, merge without Lead LGTM, edit `.github/workflows/**`, change `CODEOWNERS` / `AGENTS.md` without Lead direction.
 - Lead = Composer (Cursor / Grok Build). Owner = Amit (`@amit0604`).
 
 ## Branch naming
@@ -45,4 +45,4 @@ Co-authored-by: Gemini <gemini@users.noreply.github.com>
 
 ## CI failures
 
-Do not edit workflows. Paste failing logs and wait for a Lead **Fix Command**.
+Do not edit workflows. Paste failing logs and wait for a Lead **Fix Command**. Do not merge while a Fix Command is open or CI is red.
