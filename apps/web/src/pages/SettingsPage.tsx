@@ -3,11 +3,15 @@ import {
   ApiError,
   type MemberView,
   type Role,
+  type SessionView,
   useMembers,
+  useMe,
+  useRevokeOtherSessions,
+  useRevokeSession,
+  useSessions,
   useUpdateHousehold,
   useUpdateMe,
 } from '../lib/api'
-import { useMe } from '../lib/api'
 
 const inputClass =
   'w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500/60 transition disabled:opacity-50'
@@ -271,6 +275,117 @@ function MembersSection() {
   )
 }
 
+function formatWhen(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString()
+  } catch {
+    return iso
+  }
+}
+
+function SessionRow({
+  session,
+  onRevoke,
+  pending,
+}: {
+  session: SessionView
+  onRevoke: (id: string) => void
+  pending: boolean
+}) {
+  return (
+    <div className="flex items-start justify-between gap-3 border-b border-slate-800 py-3 last:border-0">
+      <div className="min-w-0">
+        <div className="flex items-center gap-2">
+          <p className="truncate text-sm text-slate-200">
+            {session.userAgent ?? 'Unknown device'}
+          </p>
+          {session.current && (
+            <span className="shrink-0 rounded-md bg-emerald-400/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300 ring-1 ring-emerald-400/20">
+              This device
+            </span>
+          )}
+        </div>
+        <p className="mt-1 text-xs text-slate-500">
+          {session.ip ?? 'IP hidden'} · last seen {formatWhen(session.lastSeenAt)}
+        </p>
+      </div>
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => onRevoke(session.id)}
+        className="shrink-0 rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-red-500/40 hover:text-red-300 disabled:opacity-50 transition"
+      >
+        {session.current ? 'Sign out' : 'Revoke'}
+      </button>
+    </div>
+  )
+}
+
+function SessionsSection() {
+  const { data, isPending, isError } = useSessions()
+  const revoke = useRevokeSession()
+  const revokeOthers = useRevokeOtherSessions()
+  const [error, setError] = useState<string | null>(null)
+
+  async function handleRevoke(id: string) {
+    setError(null)
+    try {
+      await revoke.mutateAsync(id)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not revoke session.')
+    }
+  }
+
+  async function handleRevokeOthers() {
+    setError(null)
+    try {
+      await revokeOthers.mutateAsync()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not revoke other sessions.')
+    }
+  }
+
+  const others = data?.filter((s) => !s.current).length ?? 0
+
+  return (
+    <SectionCard
+      title="Active sessions"
+      description="Devices signed in to your account. Revoking the current session signs you out."
+    >
+      {isPending && <p className="text-sm text-slate-500">Loading sessions…</p>}
+      {isError && <p className="text-sm text-red-400">Failed to load sessions.</p>}
+      {data && (
+        <div>
+          {data.map((session) => (
+            <SessionRow
+              key={session.id}
+              session={session}
+              onRevoke={handleRevoke}
+              pending={revoke.isPending || revokeOthers.isPending}
+            />
+          ))}
+          {data.length === 0 && (
+            <p className="text-sm text-slate-500">No active sessions.</p>
+          )}
+        </div>
+      )}
+      {others > 0 && (
+        <div className="mt-4">
+          <button
+            type="button"
+            disabled={revokeOthers.isPending || revoke.isPending}
+            onClick={handleRevokeOthers}
+            className="rounded-lg border border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-300 hover:border-amber-500/40 hover:text-amber-200 disabled:opacity-50 transition"
+          >
+            {revokeOthers.isPending ? 'Revoking…' : `Revoke ${others} other session${others === 1 ? '' : 's'}`}
+          </button>
+        </div>
+      )}
+      {error && <p className="mt-3 text-xs text-red-400">{error}</p>}
+    </SectionCard>
+  )
+}
+
 export function SettingsPage() {
   return (
     <div>
@@ -282,12 +397,13 @@ export function SettingsPage() {
           Account &amp; household
         </h1>
         <p className="mt-2 text-sm text-slate-400">
-          Manage your profile, household, and members.
+          Manage your profile, household, sessions, and members.
         </p>
       </div>
 
       <div className="space-y-5">
         <ProfileSection />
+        <SessionsSection />
         <HouseholdSection />
         <MembersSection />
       </div>

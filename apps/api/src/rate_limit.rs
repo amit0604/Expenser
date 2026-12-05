@@ -27,6 +27,7 @@ pub enum Bucket {
     Totp,
     BankLink,
     BankConnect,
+    SessionRevoke,
 }
 
 impl Bucket {
@@ -37,6 +38,7 @@ impl Bucket {
             Self::Totp => 10,
             Self::BankLink => 20,
             Self::BankConnect => 20,
+            Self::SessionRevoke => 30,
         }
     }
 
@@ -47,6 +49,7 @@ impl Bucket {
             Self::Totp => Duration::from_secs(5 * 60),
             Self::BankLink => Duration::from_secs(15 * 60),
             Self::BankConnect => Duration::from_secs(15 * 60),
+            Self::SessionRevoke => Duration::from_secs(5 * 60),
         }
     }
 }

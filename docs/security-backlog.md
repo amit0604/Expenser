@@ -26,7 +26,7 @@ Prioritized findings for agent assignment. Status updates belong in PRs.
 
 ## LOW
 
-14. Session inventory / device revoke UX.
+14. Session inventory / device revoke UX — in progress (`Amit-composer-session-inventory-revoke-20261205`).
 15. Explicit household selection when multi-household arrives.
 16. SHA-pin GitHub Actions (Lead / CI only).
 

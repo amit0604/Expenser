@@ -1,21 +1,16 @@
-# KICKSTART — VS Code Copilot: Wave 2 session inventory
+# KICKSTART — Wave 2 session inventory
 
-Wave 1 is done (#27). OpenCode/Anti Gravity still stood down. Take **Wave 2 #4**.
+> **SUPERSEDED (2026-12-05):** VS Code Copilot is offline. **Lead (Composer)** owns this as `Amit-composer-session-inventory-revoke-20261205`.
+
+Wave 1 is done (#27). OpenCode/Anti Gravity still stood down.
 
 Repo: https://github.com/amit0604/Expenser.git  
-Official contributor — Co-authored-by required. **No CI edits.** Merge only after Lead `LGTM — approved to merge`.
-
-```
-Co-authored-by: GitHub Copilot <copilot@users.noreply.github.com>
-```
 
 ## Branch
 
 ```
-Amit-copilot-session-inventory-revoke-20261205
+Amit-composer-session-inventory-revoke-20261205
 ```
-
-(If taken, append `-2`.)
 
 ## Task
 
