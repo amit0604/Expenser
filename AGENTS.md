@@ -44,6 +44,14 @@ Rules:
 4. Open a PR against `main` with summary + test plan
 5. Stop. Wait for Lead review / merge. Do not self-merge.
 
+## Owner alerts (GitHub only)
+
+Notify **Amit** (`@amit0604`) on GitHub — never email/SMS.
+
+- Releases → GitHub Release + issue mentioning `@amit0604`
+- Ready-for-review / blockers → GitHub issue or PR comment with `@amit0604`
+- Do not use Gmail/Outlook or other mail integrations for team alerts
+
 ## CI failure protocol
 
 If CI fails on your PR:
