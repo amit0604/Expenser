@@ -90,6 +90,12 @@ pub struct Config {
     /// Peers allowed to supply `X-Forwarded-For`. Empty means every request is
     /// keyed by its TCP peer address and forwarded headers are ignored.
     pub trusted_proxy_cidrs: Vec<IpNet>,
+    /// ISO country for the first production bank region (Wave 2: IL).
+    pub bank_primary_country: String,
+    /// When true, the stub demo provider is offered alongside real providers.
+    pub enable_demo_bank_provider: bool,
+    /// Salt Edge credentials when live IL bank linking is enabled.
+    pub salt_edge: Option<crate::bank_sync::salt_edge::SaltEdgeConfig>,
 }
 
 impl Config {
@@ -170,6 +176,40 @@ impl Config {
             .transpose()?
             .unwrap_or_default();
 
+        let bank_primary_country = value(&lookup, "BANK_PRIMARY_COUNTRY")
+            .unwrap_or_else(|| "IL".to_owned())
+            .to_ascii_uppercase();
+        if bank_primary_country.len() != 2 {
+            bail!("BANK_PRIMARY_COUNTRY must be a 2-letter ISO country code");
+        }
+
+        let enable_demo_bank_provider = match value(&lookup, "ENABLE_DEMO_BANK_PROVIDER")
+            .unwrap_or_else(|| {
+                if production {
+                    "false".to_owned()
+                } else {
+                    "true".to_owned()
+                }
+            }) {
+            value if value.eq_ignore_ascii_case("true") || value == "1" => true,
+            value if value.eq_ignore_ascii_case("false") || value == "0" => false,
+            value => bail!("ENABLE_DEMO_BANK_PROVIDER must be true or false, got {value:?}"),
+        };
+
+        let salt_edge_app_id = value(&lookup, "SALT_EDGE_APP_ID");
+        let salt_edge_secret = value(&lookup, "SALT_EDGE_SECRET");
+        let salt_edge = match (salt_edge_app_id, salt_edge_secret) {
+            (Some(app_id), Some(secret)) => {
+                Some(crate::bank_sync::salt_edge::SaltEdgeConfig::from_parts(
+                    app_id,
+                    secret,
+                    value(&lookup, "SALT_EDGE_BASE_URL"),
+                ))
+            }
+            (None, None) => None,
+            _ => bail!("SALT_EDGE_APP_ID and SALT_EDGE_SECRET must both be set, or both omitted"),
+        };
+
         Ok(Self {
             bind_addr,
             database_url,
@@ -178,7 +218,14 @@ impl Config {
             base_url,
             environment,
             trusted_proxy_cidrs,
+            bank_primary_country,
+            enable_demo_bank_provider,
+            salt_edge,
         })
+    }
+
+    pub fn salt_edge_enabled(&self) -> bool {
+        self.salt_edge.is_some()
     }
 
     pub fn trusts_proxy(&self, peer: IpAddr) -> bool {
@@ -256,6 +303,29 @@ mod tests {
         assert_eq!(config.environment, Environment::Development);
         assert!(!config.cookie_secure);
         assert!(config.trusted_proxy_cidrs.is_empty());
+        assert_eq!(config.bank_primary_country, "IL");
+        assert!(config.enable_demo_bank_provider);
+        assert!(config.salt_edge.is_none());
+    }
+
+    #[test]
+    fn salt_edge_requires_both_credentials() {
+        let error = Config::from_lookup(lookup(&[("SALT_EDGE_APP_ID", "app")])).unwrap_err();
+        assert!(error.to_string().contains("SALT_EDGE"));
+
+        let config = Config::from_lookup(lookup(&[
+            ("SALT_EDGE_APP_ID", "app"),
+            ("SALT_EDGE_SECRET", "secret"),
+        ]))
+        .expect("paired Salt Edge secrets should parse");
+        assert!(config.salt_edge_enabled());
+    }
+
+    #[test]
+    fn production_disables_demo_bank_by_default() {
+        let config = Config::from_lookup(lookup(&production_env()))
+            .expect("complete production config should parse");
+        assert!(!config.enable_demo_bank_provider);
     }
 
     #[test]

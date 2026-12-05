@@ -971,6 +971,14 @@ export function useSafeToSpend() {
 
 export type BankConnectionStatus = 'active' | 'expired' | 'revoked' | 'error'
 
+export type BankProviderInfo = {
+  id: string
+  label: string
+  kind: string
+  countries: string[]
+  requiresRedirect: boolean
+}
+
 export type BankConnection = {
   id: string
   provider: string
@@ -991,6 +999,14 @@ export type SyncJob = {
   errorMessage: string | null
   startedAt: string
   finishedAt: string | null
+}
+
+export function useBankProviders() {
+  return useQuery({
+    queryKey: ['bank-providers'],
+    queryFn: () => getJson<BankProviderInfo[]>('/api/bank-sync/providers'),
+    staleTime: 60_000,
+  })
 }
 
 export function useBankConnections() {

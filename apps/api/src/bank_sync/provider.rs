@@ -3,10 +3,10 @@
 //! The `BankProvider` trait defines the three operations every aggregator must
 //! support: `link`, `sync`, and `revoke`.
 //!
-//! For M6 we ship one stub implementation (`StubProvider`) that works without
-//! a real aggregator account — it generates fake transactions so the whole sync
-//! pipeline can be exercised end-to-end.  Real providers (Plaid, Tink, etc.)
-//! will implement the same trait.
+//! - [`StubProvider`] — fake data for local/CI (`ENABLE_DEMO_BANK_PROVIDER`).
+//! - [`super::salt_edge::SaltEdgeProvider`] — Wave 2 real aggregator for **IL**.
+//!
+//! See `docs/bank-providers.md` for the country/aggregator decision.
 
 use chrono::{NaiveDate, Utc};
 use serde::{Deserialize, Serialize};
