@@ -16,10 +16,10 @@ import {
 // ---------------------------------------------------------------------------
 
 const STATUS_STYLES: Record<string, { bg: string; border: string; text: string }> = {
-  active:  { bg: '#f0fdf4', border: '#86efac', text: '#166534' },
+  active:  { bg: '#f0fdf4', border: '#86efac', text: '#16653e' },
   expired: { bg: '#fffbeb', border: '#fcd34d', text: '#92400e' },
   revoked: { bg: '#f9fafb', border: '#d1d5db', text: '#6b7280' },
-  error:   { bg: '#fef2f2', border: '#fca5a5', text: '#991b1b' },
+  error:   { bg: '#fef2f2', border: '#fca5a5', text: '#c45b45' },
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -54,10 +54,10 @@ function SyncHistoryPanel({ conn, onClose }: { conn: BankConnection; onClose: ()
       <div style={{ background: '#fff', borderRadius: 8, padding: 24, minWidth: 500, maxWidth: 600, maxHeight: '80vh', display: 'flex', flexDirection: 'column', gap: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <h2 style={{ margin: 0, fontSize: 18 }}>Sync history — {conn.provider}</h2>
-          <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: '#57606a' }}>×</button>
+          <button onClick={onClose} style={{ background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: '#5c7366' }}>×</button>
         </div>
-        {isLoading && <p style={{ color: '#57606a' }}>Loading…</p>}
-        {jobs && jobs.length === 0 && <p style={{ color: '#57606a', fontSize: 14 }}>No syncs yet.</p>}
+        {isLoading && <p style={{ color: '#5c7366' }}>Loading…</p>}
+        {jobs && jobs.length === 0 && <p style={{ color: '#5c7366', fontSize: 14 }}>No syncs yet.</p>}
         {jobs && jobs.length > 0 && (
           <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 8 }}>
             {jobs.map(j => (
@@ -71,14 +71,14 @@ function SyncHistoryPanel({ conn, onClose }: { conn: BankConnection; onClose: ()
 }
 
 function SyncJobRow({ job }: { job: SyncJob }) {
-  const statusColor = job.status === 'success' ? '#166534' : job.status === 'error' ? '#991b1b' : '#57606a'
+  const statusColor = job.status === 'success' ? '#16653e' : job.status === 'error' ? '#c45b45' : '#5c7366'
   return (
-    <div style={{ padding: '12px 14px', border: '1px solid #e5e7eb', borderRadius: 6, fontSize: 13 }}>
+    <div style={{ padding: '12px 14px', border: '1px solid #d5ddd6', borderRadius: 6, fontSize: 13 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
         <span style={{ fontWeight: 600, color: statusColor, textTransform: 'capitalize' }}>{job.status}</span>
-        <span style={{ color: '#57606a' }}>{reltime(job.startedAt)}</span>
+        <span style={{ color: '#5c7366' }}>{reltime(job.startedAt)}</span>
       </div>
-      <div style={{ color: '#57606a', display: 'flex', gap: 16 }}>
+      <div style={{ color: '#5c7366', display: 'flex', gap: 16 }}>
         <span>Fetched: {job.fetchedCount}</span>
         <span>Imported: {job.importedCount}</span>
         <span>Skipped: {job.skippedCount}</span>
@@ -97,14 +97,14 @@ function ConnectionCard({ conn, onHistory }: { conn: BankConnection; onHistory: 
   const revoke = useRevokeConnection(conn.id)
 
   return (
-    <div style={{ background: '#fff', border: '1px solid #e5e7eb', borderRadius: 8, padding: 20 }}>
+    <div style={{ background: '#fff', border: '1px solid #d5ddd6', borderRadius: 8, padding: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 8 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
             <span style={{ fontWeight: 600, fontSize: 16, textTransform: 'capitalize' }}>{conn.provider}</span>
             <StatusBadge status={conn.status} />
           </div>
-          <div style={{ fontSize: 13, color: '#57606a', display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+          <div style={{ fontSize: 13, color: '#5c7366', display: 'flex', gap: 16, flexWrap: 'wrap' }}>
             <span>Ref: <code style={{ fontSize: 12, background: '#f7f8fa', padding: '1px 5px', borderRadius: 3 }}>{conn.externalRef.slice(0, 20)}…</code></span>
             <span>Last synced: {reltime(conn.lastSyncedAt)}</span>
             {conn.consentExpiresAt && <span>Consent expires: {new Date(conn.consentExpiresAt).toLocaleDateString()}</span>}
@@ -113,7 +113,7 @@ function ConnectionCard({ conn, onHistory }: { conn: BankConnection; onHistory: 
         <div style={{ display: 'flex', gap: 8 }}>
           <button
             onClick={onHistory}
-            style={{ padding: '5px 12px', border: '1px solid #e5e7eb', borderRadius: 4, background: '#fff', cursor: 'pointer', fontSize: 13 }}
+            style={{ padding: '5px 12px', border: '1px solid #d5ddd6', borderRadius: 4, background: '#fff', cursor: 'pointer', fontSize: 13 }}
           >
             History
           </button>
@@ -134,7 +134,7 @@ function ConnectionCard({ conn, onHistory }: { conn: BankConnection; onHistory: 
         </div>
       </div>
       {syncNow.isError && <p style={{ color: '#ef4444', fontSize: 13, marginTop: 8 }}>Sync failed. Check connection status.</p>}
-      {syncNow.isSuccess && <p style={{ color: '#166534', fontSize: 13, marginTop: 8 }}>Sync complete! Imported {(syncNow.data as SyncJob).importedCount} transactions.</p>}
+      {syncNow.isSuccess && <p style={{ color: '#16653e', fontSize: 13, marginTop: 8 }}>Sync complete! Imported {(syncNow.data as SyncJob).importedCount} transactions.</p>}
     </div>
   )
 }
@@ -182,7 +182,7 @@ function ConnectModal({ onClose }: { onClose: () => void }) {
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
       <form onSubmit={handleConnect} style={{ background: '#fff', borderRadius: 8, padding: 24, minWidth: 360, display: 'flex', flexDirection: 'column', gap: 14 }}>
         <h2 style={{ margin: 0, fontSize: 18 }}>Connect a bank</h2>
-        <p style={{ margin: 0, fontSize: 13, color: '#57606a' }}>
+        <p style={{ margin: 0, fontSize: 13, color: '#5c7366' }}>
           First live region is <strong>Israel (IL)</strong> via Salt Edge when credentials are configured.
           Demo mode stays available for local testing.
         </p>
@@ -192,7 +192,7 @@ function ConnectModal({ onClose }: { onClose: () => void }) {
             value={provider}
             onChange={(e) => setProvider(e.target.value)}
             disabled={isLoading || providers.length === 0}
-            style={{ padding: '6px 8px', border: '1px solid #e5e7eb', borderRadius: 4 }}
+            style={{ padding: '6px 8px', border: '1px solid #d5ddd6', borderRadius: 4 }}
           >
             {providers.map((p) => (
               <option key={p.id} value={p.id}>
@@ -210,11 +210,11 @@ function ConnectModal({ onClose }: { onClose: () => void }) {
           </p>
         )}
         <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-          <button type="button" onClick={onClose} style={{ padding: '6px 14px', border: '1px solid #e5e7eb', borderRadius: 4, background: '#fff', cursor: 'pointer' }}>Cancel</button>
+          <button type="button" onClick={onClose} style={{ padding: '6px 14px', border: '1px solid #d5ddd6', borderRadius: 4, background: '#fff', cursor: 'pointer' }}>Cancel</button>
           <button
             type="submit"
             disabled={link.isPending || connect.isPending || !provider}
-            style={{ padding: '6px 14px', background: '#3b82d4', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer' }}
+            style={{ padding: '6px 14px', background: '#1a2f24', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer' }}
           >
             {link.isPending || connect.isPending ? 'Connecting…' : 'Connect'}
           </button>
@@ -265,11 +265,11 @@ export function BankSyncPage() {
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
         <div>
           <h1 style={{ margin: 0, fontSize: 24, fontWeight: 700 }}>Bank sync</h1>
-          <p style={{ margin: '4px 0 0', color: '#57606a', fontSize: 14 }}>Connect your bank accounts to automatically import transactions</p>
+          <p style={{ margin: '4px 0 0', color: '#5c7366', fontSize: 14 }}>Connect your bank accounts to automatically import transactions</p>
         </div>
         <button
           onClick={() => setShowConnect(true)}
-          style={{ padding: '7px 16px', background: '#3b82d4', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}
+          style={{ padding: '7px 16px', background: '#1a2f24', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontSize: 14 }}
         >
           + Connect bank
         </button>
@@ -286,11 +286,11 @@ export function BankSyncPage() {
         </div>
       )}
 
-      {isLoading && <p style={{ color: '#57606a' }}>Loading…</p>}
+      {isLoading && <p style={{ color: '#5c7366' }}>Loading…</p>}
       {error && <p style={{ color: '#ef4444' }}>Failed to load connections.</p>}
 
       {connections && connections.length === 0 && (
-        <div style={{ padding: 40, textAlign: 'center', color: '#57606a', border: '1px dashed #e5e7eb', borderRadius: 8 }}>
+        <div style={{ padding: 40, textAlign: 'center', color: '#5c7366', border: '1px dashed #d5ddd6', borderRadius: 8 }}>
           No bank connections yet. Connect a bank to start importing transactions automatically.
         </div>
       )}

@@ -4,20 +4,20 @@ type Tone = 'ok' | 'warn' | 'error' | 'neutral'
 
 const toneClasses: Record<Tone, { pill: string; dot: string }> = {
   ok: {
-    pill: 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300',
-    dot: 'bg-emerald-400',
+    pill: 'border-growth/25 bg-growth/10 text-growth-deep',
+    dot: 'bg-growth',
   },
   warn: {
-    pill: 'border-amber-400/20 bg-amber-400/10 text-amber-300',
-    dot: 'bg-amber-400',
+    pill: 'border-warning/25 bg-warning/10 text-warning',
+    dot: 'bg-warning',
   },
   error: {
-    pill: 'border-rose-400/20 bg-rose-400/10 text-rose-300',
-    dot: 'bg-rose-400',
+    pill: 'border-danger/25 bg-danger/10 text-danger',
+    dot: 'bg-danger',
   },
   neutral: {
-    pill: 'border-slate-600/40 bg-slate-800/40 text-slate-300',
-    dot: 'bg-slate-400',
+    pill: 'border-line bg-canvas-deep text-muted',
+    dot: 'bg-muted',
   },
 }
 

@@ -1,11 +1,35 @@
 @import 'tailwindcss';
 
+/*
+  Evergreen Fortune — light shell (matches README screenshots).
+  Dark forest sidebar + cream canvas + ivory cards + gold accents.
+*/
+
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Segoe UI', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: Georgia, 'Times New Roman', ui-serif, serif;
+
+  --color-canvas: #f7f3eb;
+  --color-canvas-deep: #efe8dc;
+  --color-panel: #ffffff;
+  --color-forest: #1a2f24;
+  --color-forest-deep: #0f1f18;
+  --color-forest-soft: #243d31;
+  --color-ink: #14241c;
+  --color-muted: #5c7366;
+  --color-line: #d5ddd6;
+  --color-line-strong: #b7c4bb;
+  --color-growth: #1f7a4d;
+  --color-growth-bright: #34d399;
+  --color-growth-deep: #16653e;
+  --color-wealth: #b29469;
+  --color-wealth-soft: #d9b96a;
+  --color-warning: #c4842d;
+  --color-danger: #c45b45;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html,
@@ -17,20 +41,21 @@ body,
 body {
   margin: 0;
   background:
-    radial-gradient(60rem 60rem at 85% -10%, rgba(16, 185, 129, 0.1), transparent 60%),
-    #020617;
-  color: #f1f5f9;
+    radial-gradient(50rem 40rem at 100% -10%, rgba(178, 148, 105, 0.12), transparent 55%),
+    radial-gradient(40rem 30rem at -10% 20%, rgba(31, 122, 77, 0.08), transparent 50%),
+    var(--color-canvas);
+  color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 :focus-visible {
-  outline: 2px solid #34d399;
+  outline: 2px solid var(--color-growth);
   outline-offset: 2px;
 }
 
 ::selection {
-  background: rgba(52, 211, 153, 0.3);
-  color: #ecfdf5;
+  background: rgba(31, 122, 77, 0.22);
+  color: var(--color-ink);
 }

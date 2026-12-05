@@ -49,7 +49,7 @@ function monthLabel(iso: string): string {
 function CashFlowChart({ data }: { data: MonthlyCashFlowView[] }) {
   if (data.length === 0) {
     return (
-      <div className="flex h-48 items-center justify-center text-xs text-slate-500">
+      <div className="flex h-48 items-center justify-center text-xs text-muted">
         No transaction data yet.
       </div>
     )
@@ -78,7 +78,7 @@ function CashFlowChart({ data }: { data: MonthlyCashFlowView[] }) {
         x2={W - PAD_RIGHT}
         y1={PAD_TOP + chartH}
         y2={PAD_TOP + chartH}
-        stroke="#334155"
+        stroke="#d5ddd6"
         strokeWidth={1}
       />
       {data.map((d, i) => {
@@ -94,8 +94,8 @@ function CashFlowChart({ data }: { data: MonthlyCashFlowView[] }) {
               y={PAD_TOP + scaleY(d.incomeMinor)}
               width={barW}
               height={incomeH}
-              fill="#10b981"
-              opacity={0.8}
+              fill="#1a2f24"
+              opacity={0.9}
               rx={1}
             />
             {/* Expense bar (red) */}
@@ -104,7 +104,7 @@ function CashFlowChart({ data }: { data: MonthlyCashFlowView[] }) {
               y={PAD_TOP + scaleY(d.expensesMinor)}
               width={barW}
               height={expH}
-              fill="#f87171"
+              fill="#a3b8ac"
               opacity={0.7}
               rx={1}
             />
@@ -114,7 +114,7 @@ function CashFlowChart({ data }: { data: MonthlyCashFlowView[] }) {
               y={H - 4}
               textAnchor="middle"
               fontSize={8}
-              fill="#64748b"
+              fill="#5c7366"
             >
               {monthLabel(d.month)}
             </text>
@@ -122,10 +122,10 @@ function CashFlowChart({ data }: { data: MonthlyCashFlowView[] }) {
         )
       })}
       {/* Legend */}
-      <rect x={PAD_LEFT} y={2} width={6} height={6} fill="#10b981" rx={1} />
-      <text x={PAD_LEFT + 8} y={9} fontSize={7} fill="#94a3b8">Income</text>
-      <rect x={PAD_LEFT + 48} y={2} width={6} height={6} fill="#f87171" rx={1} />
-      <text x={PAD_LEFT + 56} y={9} fontSize={7} fill="#94a3b8">Expenses</text>
+      <rect x={PAD_LEFT} y={2} width={6} height={6} fill="#1a2f24" rx={1} />
+      <text x={PAD_LEFT + 8} y={9} fontSize={7} fill="#5c7366">Income</text>
+      <rect x={PAD_LEFT + 48} y={2} width={6} height={6} fill="#a3b8ac" rx={1} />
+      <text x={PAD_LEFT + 56} y={9} fontSize={7} fill="#5c7366">Expenses</text>
     </svg>
   )
 }
@@ -137,7 +137,7 @@ function CashFlowChart({ data }: { data: MonthlyCashFlowView[] }) {
 function NetWorthChart({ data }: { data: BalanceSnapshotView[] }) {
   if (data.length < 2) {
     return (
-      <div className="flex h-40 items-center justify-center text-xs text-slate-500">
+      <div className="flex h-40 items-center justify-center text-xs text-muted">
         Need at least 2 months of data.
       </div>
     )
@@ -172,15 +172,15 @@ function NetWorthChart({ data }: { data: BalanceSnapshotView[] }) {
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" aria-hidden>
       <defs>
         <linearGradient id="nwGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor={isUp ? '#10b981' : '#f87171'} stopOpacity={0.3} />
-          <stop offset="100%" stopColor={isUp ? '#10b981' : '#f87171'} stopOpacity={0} />
+          <stop offset="0%" stopColor={isUp ? '#1f7a4d' : '#c45b45'} stopOpacity={0.3} />
+          <stop offset="100%" stopColor={isUp ? '#1f7a4d' : '#c45b45'} stopOpacity={0} />
         </linearGradient>
       </defs>
       <path d={area} fill="url(#nwGrad)" />
       <polyline
         points={polyline}
         fill="none"
-        stroke={isUp ? '#10b981' : '#f87171'}
+        stroke={isUp ? '#1f7a4d' : '#c45b45'}
         strokeWidth={1.5}
       />
       {/* First and last labels */}
@@ -207,7 +207,7 @@ function NetWorthChart({ data }: { data: BalanceSnapshotView[] }) {
 function SpendingChart({ data, currency }: { data: CategorySpendView[]; currency: string }) {
   if (data.length === 0) {
     return (
-      <div className="flex h-40 items-center justify-center text-xs text-slate-500">
+      <div className="flex h-40 items-center justify-center text-xs text-muted">
         No expenses this month.
       </div>
     )
@@ -216,8 +216,8 @@ function SpendingChart({ data, currency }: { data: CategorySpendView[]; currency
   const maxVal = Math.max(...data.map((d) => d.totalMinor), 1)
 
   const COLORS = [
-    '#10b981', '#3b82f6', '#f59e0b', '#8b5cf6',
-    '#ec4899', '#06b6d4', '#f97316', '#84cc16',
+    '#1f7a4d', '#b29469', '#5eead4', '#c45b45',
+    '#5c7366', '#d9b96a', '#16653e', '#efe8dc',
   ]
 
   return (
@@ -227,12 +227,12 @@ function SpendingChart({ data, currency }: { data: CategorySpendView[]; currency
         return (
           <div key={d.categoryId ?? 'none'}>
             <div className="flex items-center justify-between text-xs mb-0.5">
-              <span className="text-slate-300 truncate max-w-[60%]">
+              <span className="text-ink/80 truncate max-w-[60%]">
                 {d.categoryName ?? 'Uncategorized'}
               </span>
-              <span className="text-slate-400 tabular-nums">{fmt(d.totalMinor, currency)}</span>
+              <span className="text-muted tabular-nums">{fmt(d.totalMinor, currency)}</span>
             </div>
-            <div className="h-1.5 w-full rounded-full bg-slate-800">
+            <div className="h-1.5 w-full rounded-full bg-canvas-deep">
               <div
                 className="h-1.5 rounded-full"
                 style={{ width: `${pct}%`, backgroundColor: COLORS[i % COLORS.length] }}
@@ -262,18 +262,18 @@ function KpiCard({
 }) {
   return (
     <Card>
-      <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">
+      <p className="text-xs font-medium uppercase tracking-[0.14em] text-muted">
         {label}
       </p>
       <div className="mt-3 flex items-end justify-between gap-2">
-        <p className="text-2xl font-semibold tracking-tight text-white">
+        <p className="text-2xl font-semibold tracking-tight text-ink">
           {value}
         </p>
-        {trend === 'up' && <TrendingUp className="h-4 w-4 text-emerald-400 shrink-0" />}
-        {trend === 'down' && <TrendingDown className="h-4 w-4 text-red-400 shrink-0" />}
+        {trend === 'up' && <TrendingUp className="h-4 w-4 text-growth shrink-0" />}
+        {trend === 'down' && <TrendingDown className="h-4 w-4 text-danger shrink-0" />}
       </div>
       {hint && (
-        <p className="mt-2 text-xs leading-relaxed text-slate-500">{hint}</p>
+        <p className="mt-2 text-xs leading-relaxed text-muted">{hint}</p>
       )}
     </Card>
   )
@@ -305,13 +305,13 @@ export function DashboardPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between mb-8">
         <div>
-          <p className="text-xs font-medium uppercase tracking-[0.2em] text-emerald-400">
+          <p className="text-xs font-medium uppercase tracking-[0.2em] text-growth">
             Overview
           </p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-white">
-            Your money, in one place.
+          <h1 className="mt-1 font-display text-3xl font-semibold tracking-tight text-ink">
+            Your financial overview
           </h1>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 text-sm text-muted">
             {todayLabel}
           </p>
         </div>
@@ -322,16 +322,16 @@ export function DashboardPage() {
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4 mb-6">
           {[...Array(4)].map((_, i) => (
             <Card key={i}>
-              <div className="h-4 w-24 rounded bg-slate-800 animate-pulse" />
-              <div className="mt-3 h-7 w-32 rounded bg-slate-800 animate-pulse" />
+              <div className="h-4 w-24 rounded bg-canvas-deep animate-pulse" />
+              <div className="mt-3 h-7 w-32 rounded bg-canvas-deep animate-pulse" />
             </Card>
           ))}
         </div>
       )}
 
       {isError && (
-        <Card className="mb-6 border-red-500/20 bg-red-500/5">
-          <p className="text-sm text-red-400">Failed to load dashboard data. Is the API running?</p>
+        <Card className="mb-6 border-danger/20 bg-danger/5">
+          <p className="text-sm text-danger">Failed to load dashboard data. Is the API running?</p>
         </Card>
       )}
 
@@ -385,10 +385,10 @@ export function DashboardPage() {
             <Card className="lg:col-span-3">
               <div className="flex items-start justify-between gap-4 mb-4">
                 <div>
-                  <h2 className="text-sm font-semibold text-white">Cash flow</h2>
-                  <p className="mt-0.5 text-xs text-slate-400">Income vs. expenses — last 6 months</p>
+                  <h2 className="text-sm font-semibold text-ink">Cash flow</h2>
+                  <p className="mt-0.5 text-xs text-muted">Income vs. expenses — last 6 months</p>
                 </div>
-                <TrendingUp className="h-4 w-4 shrink-0 text-slate-500" />
+                <TrendingUp className="h-4 w-4 shrink-0 text-muted" />
               </div>
               <CashFlowChart data={summary.cashFlow} />
             </Card>
@@ -397,10 +397,10 @@ export function DashboardPage() {
             <Card className="lg:col-span-2">
               <div className="flex items-start justify-between gap-4 mb-4">
                 <div>
-                  <h2 className="text-sm font-semibold text-white">Spending this month</h2>
-                  <p className="mt-0.5 text-xs text-slate-400">By category</p>
+                  <h2 className="text-sm font-semibold text-ink">Spending this month</h2>
+                  <p className="mt-0.5 text-xs text-muted">By category</p>
                 </div>
-                <Wallet className="h-4 w-4 shrink-0 text-slate-500" />
+                <Wallet className="h-4 w-4 shrink-0 text-muted" />
               </div>
               <SpendingChart data={summary.spendingByCategory} currency={cur} />
             </Card>
@@ -410,8 +410,8 @@ export function DashboardPage() {
           <Card className="mb-6">
             <div className="flex items-start justify-between gap-4 mb-3">
               <div>
-                <h2 className="text-sm font-semibold text-white">Net worth history</h2>
-                <p className="mt-0.5 text-xs text-slate-400">12-month trend</p>
+                <h2 className="text-sm font-semibold text-ink">Net worth history</h2>
+                <p className="mt-0.5 text-xs text-muted">12-month trend</p>
               </div>
             </div>
             <NetWorthChart data={summary.balanceHistory} />
@@ -423,36 +423,36 @@ export function DashboardPage() {
       <Card className="mb-6">
         <div className="flex items-start justify-between gap-4 mb-5">
           <div>
-            <h2 className="text-sm font-semibold text-white">Service health</h2>
-            <p className="mt-1 text-xs text-slate-400">Live checks against the Rust API and PostgreSQL.</p>
+            <h2 className="text-sm font-semibold text-ink">Service health</h2>
+            <p className="mt-1 text-xs text-muted">Live checks against the Rust API and PostgreSQL.</p>
           </div>
-          <Activity className="h-4 w-4 shrink-0 text-slate-500" />
+          <Activity className="h-4 w-4 shrink-0 text-muted" />
         </div>
         <div className="grid gap-3 md:grid-cols-3">
-          <div className="rounded-xl border border-slate-800/80 bg-slate-950/30 p-4">
+          <div className="rounded-xl border border-line bg-canvas/30 p-4">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-medium text-slate-400">API</span>
+              <span className="text-xs font-medium text-muted">API</span>
               <StatusPill tone={apiTone}>{apiLabel}</StatusPill>
             </div>
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="mt-3 text-xs text-muted">
               {health.data ? `${health.data.service} v${health.data.version}` : 'Waiting…'}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-800/80 bg-slate-950/30 p-4">
+          <div className="rounded-xl border border-line bg-canvas/30 p-4">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-medium text-slate-400">Database</span>
+              <span className="text-xs font-medium text-muted">Database</span>
               <StatusPill tone={dbTone}>{dbLabel}</StatusPill>
             </div>
-            <p className="mt-3 text-xs text-slate-500">
+            <p className="mt-3 text-xs text-muted">
               {readiness.data ? `status: ${readiness.data.status}` : 'Waiting…'}
             </p>
           </div>
-          <div className="rounded-xl border border-slate-800/80 bg-slate-950/30 p-4">
+          <div className="rounded-xl border border-line bg-canvas/30 p-4">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-medium text-slate-400">Mode</span>
+              <span className="text-xs font-medium text-muted">Mode</span>
               <StatusPill tone="neutral">Development</StatusPill>
             </div>
-            <p className="mt-3 text-xs text-slate-500">Local data · no external analytics</p>
+            <p className="mt-3 text-xs text-muted">Local data · no external analytics</p>
           </div>
         </div>
       </Card>
@@ -463,31 +463,31 @@ export function DashboardPage() {
         <Card>
           <div className="flex items-start justify-between gap-4 mb-4">
             <div>
-              <h2 className="text-sm font-semibold text-white">Safe to spend</h2>
-              <p className="mt-0.5 text-xs text-slate-400">Income minus bills, goals &amp; budget commitments</p>
+              <h2 className="text-sm font-semibold text-ink">Safe to spend</h2>
+              <p className="mt-0.5 text-xs text-muted">Income minus bills, goals &amp; budget commitments</p>
             </div>
-            <Wallet className="h-4 w-4 shrink-0 text-slate-500" />
+            <Wallet className="h-4 w-4 shrink-0 text-muted" />
           </div>
-          {sts.isPending && <div className="h-16 w-full rounded bg-slate-800 animate-pulse" />}
-          {sts.isError && <p className="text-xs text-red-400">Could not load steering data.</p>}
+          {sts.isPending && <div className="h-16 w-full rounded bg-canvas-deep animate-pulse" />}
+          {sts.isError && <p className="text-xs text-danger">Could not load steering data.</p>}
           {sts.data && (() => {
             const d = sts.data
             const cur2 = d.currency
             const isPositive = d.safeToSpendMinor >= 0
             return (
               <div>
-                <p className={`text-3xl font-semibold tracking-tight ${isPositive ? 'text-emerald-400' : 'text-red-400'}`}>
+                <p className={`text-3xl font-semibold tracking-tight ${isPositive ? 'text-growth' : 'text-danger'}`}>
                   {fmt(d.safeToSpendMinor, cur2)}
                 </p>
-                <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-400">
+                <div className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-muted">
                   <span>Income this month</span>
-                  <span className="text-right tabular-nums text-slate-300">{fmt(d.incomeThisMonthMinor, cur2)}</span>
+                  <span className="text-right tabular-nums text-ink/80">{fmt(d.incomeThisMonthMinor, cur2)}</span>
                   <span>Upcoming bills</span>
-                  <span className="text-right tabular-nums text-red-400">−{fmt(d.recurringDueThisMonthMinor, cur2)}</span>
+                  <span className="text-right tabular-nums text-danger">−{fmt(d.recurringDueThisMonthMinor, cur2)}</span>
                   <span>Goal contributions</span>
-                  <span className="text-right tabular-nums text-red-400">−{fmt(d.goalContributionsMinor, cur2)}</span>
+                  <span className="text-right tabular-nums text-danger">−{fmt(d.goalContributionsMinor, cur2)}</span>
                   <span>Budget headroom</span>
-                  <span className="text-right tabular-nums text-red-400">−{fmt(d.budgetRemainingMinor, cur2)}</span>
+                  <span className="text-right tabular-nums text-danger">−{fmt(d.budgetRemainingMinor, cur2)}</span>
                 </div>
               </div>
             )
@@ -498,31 +498,31 @@ export function DashboardPage() {
         <Card>
           <div className="flex items-start justify-between gap-4 mb-4">
             <div>
-              <h2 className="text-sm font-semibold text-white">Upcoming bills</h2>
-              <p className="mt-0.5 text-xs text-slate-400">Recurring payments due in the next 30 days</p>
+              <h2 className="text-sm font-semibold text-ink">Upcoming bills</h2>
+              <p className="mt-0.5 text-xs text-muted">Recurring payments due in the next 30 days</p>
             </div>
-            <Activity className="h-4 w-4 shrink-0 text-slate-500" />
+            <Activity className="h-4 w-4 shrink-0 text-muted" />
           </div>
-          {upcoming.isPending && <div className="h-16 w-full rounded bg-slate-800 animate-pulse" />}
-          {upcoming.isError && <p className="text-xs text-red-400">Could not load upcoming bills.</p>}
+          {upcoming.isPending && <div className="h-16 w-full rounded bg-canvas-deep animate-pulse" />}
+          {upcoming.isError && <p className="text-xs text-danger">Could not load upcoming bills.</p>}
           {upcoming.data && upcoming.data.length === 0 && (
-            <p className="text-xs text-slate-500">No bills due in the next 30 days.</p>
+            <p className="text-xs text-muted">No bills due in the next 30 days.</p>
           )}
           {upcoming.data && upcoming.data.length > 0 && (
             <div className="space-y-2">
               {upcoming.data.slice(0, 6).map(r => (
                 <div key={r.id} className="flex items-center justify-between gap-3 text-xs">
                   <div className="min-w-0">
-                    <span className="text-slate-300 truncate block">{r.name}</span>
-                    <span className="text-slate-500">{r.nextDue} · {r.frequency}</span>
+                    <span className="text-ink/80 truncate block">{r.name}</span>
+                    <span className="text-muted">{r.nextDue} · {r.frequency}</span>
                   </div>
-                  <span className="tabular-nums text-red-400 shrink-0">
+                  <span className="tabular-nums text-danger shrink-0">
                     {fmt(Math.abs(r.amountMinor), r.currency)}
                   </span>
                 </div>
               ))}
               {upcoming.data.length > 6 && (
-                <p className="text-xs text-slate-500">+{upcoming.data.length - 6} more</p>
+                <p className="text-xs text-muted">+{upcoming.data.length - 6} more</p>
               )}
             </div>
           )}
@@ -530,16 +530,16 @@ export function DashboardPage() {
       </div>
 
       {/* Next milestone */}
-      <Card className="border-emerald-400/10 bg-emerald-400/[0.03] mb-6">
+      <Card className="border-growth/20 bg-growth/5 mb-6">
         <div className="flex gap-3">
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300 ring-1 ring-emerald-400/20">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-growth/10 text-growth ring-1 ring-growth/20">
             <Sparkles className="h-4 w-4" />
           </span>
           <div>
-            <h2 className="text-sm font-semibold text-white">
+            <h2 className="text-sm font-semibold text-ink">
               Next: M7 — Self-host release
             </h2>
-            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-slate-400">
+            <p className="mt-1 max-w-3xl text-xs leading-relaxed text-muted">
               Cloudflare Tunnel, TOTP 2FA, encrypted nightly backups, restore drill, and monitoring.
               M6 bank sync is live — connect bank accounts via the stub provider, trigger syncs, and import transactions automatically.
             </p>
@@ -547,7 +547,7 @@ export function DashboardPage() {
         </div>
       </Card>
 
-      <div className="flex items-center gap-2 text-[11px] text-slate-600">
+      <div className="flex items-center gap-2 text-[11px] text-muted">
         <Database className="h-3.5 w-3.5" />
         <span>M6 · bank sync complete</span>
       </div>
