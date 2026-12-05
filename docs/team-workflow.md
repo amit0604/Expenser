@@ -51,6 +51,10 @@ When CI or review fails, Lead replies with:
 - Security-sensitive PRs need Lead pen-test notes in the review
 - Feature agents never enable auto-merge
 
+## Owner alerts (GitHub only)
+
+Alert Amit on GitHub only (Release + Issue/PR `@amit0604`). Never send email for agent/team status.
+
 ## Priority backlog (security-first)
 
 See [security-backlog.md](./security-backlog.md).
