@@ -1,4 +1,5 @@
 pub mod client;
+pub mod csrf;
 pub mod extractor;
 pub mod origin;
 pub mod password;
@@ -52,6 +53,30 @@ impl Role {
 
     pub fn can_manage_household(self) -> bool {
         matches!(self, Self::Owner | Self::Admin)
+    }
+
+    /// Shared (non-personal) budgets, goals, and recurring rules.
+    pub fn can_manage_steering(self) -> bool {
+        matches!(self, Self::Owner | Self::Admin)
+    }
+
+    /// Household import profiles and commits that affect shared ledger state.
+    pub fn can_manage_imports(self) -> bool {
+        matches!(self, Self::Owner | Self::Admin)
+    }
+}
+
+#[cfg(test)]
+mod role_tests {
+    use super::Role;
+
+    #[test]
+    fn members_cannot_manage_shared_steering_or_imports() {
+        assert!(!Role::Member.can_manage_steering());
+        assert!(!Role::Member.can_manage_imports());
+        assert!(!Role::Member.can_manage_household());
+        assert!(Role::Admin.can_manage_steering());
+        assert!(Role::Owner.can_manage_imports());
     }
 }
 

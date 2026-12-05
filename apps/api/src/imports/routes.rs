@@ -173,6 +173,9 @@ pub async fn create_profile(
     current: CurrentUser,
     JsonBody(payload): JsonBody<ProfileRequest>,
 ) -> Result<impl IntoResponse, ApiError> {
+    if !current.role.can_manage_imports() {
+        return Err(ApiError::forbidden());
+    }
     validate_profile_request(&payload)?;
     let mut tx = state.db.begin().await?;
     let row = repository::create_profile(
@@ -205,6 +208,9 @@ pub async fn update_profile(
     Path(profile_id): Path<Uuid>,
     JsonBody(payload): JsonBody<ProfileRequest>,
 ) -> Result<Json<ProfileView>, ApiError> {
+    if !current.role.can_manage_imports() {
+        return Err(ApiError::forbidden());
+    }
     validate_profile_request(&payload)?;
     let mut tx = state.db.begin().await?;
     let row = repository::update_profile(
@@ -239,6 +245,9 @@ pub async fn delete_profile(
     current: CurrentUser,
     Path(profile_id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
+    if !current.role.can_manage_imports() {
+        return Err(ApiError::forbidden());
+    }
     let mut tx = state.db.begin().await?;
     let found = repository::delete_profile(&mut tx, profile_id, current.household.id).await?;
     if !found {
@@ -309,6 +318,9 @@ pub async fn preview(
     current: CurrentUser,
     mut multipart: Multipart,
 ) -> Result<Json<PreviewResponse>, ApiError> {
+    if !current.role.can_manage_imports() {
+        return Err(ApiError::forbidden());
+    }
     // --- Collect multipart fields ---
     let mut file_bytes: Option<Vec<u8>> = None;
     let mut filename: Option<String> = None;
@@ -602,6 +614,9 @@ pub async fn commit(
     current: CurrentUser,
     JsonBody(payload): JsonBody<CommitImportRequest>,
 ) -> Result<Json<CommitResponse>, ApiError> {
+    if !current.role.can_manage_imports() {
+        return Err(ApiError::forbidden());
+    }
     // Verify batch belongs to this household.
     let batch = repository::get_batch(&state.db, payload.batch_id, current.household.id)
         .await?
