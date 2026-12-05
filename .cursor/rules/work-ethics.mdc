@@ -1,0 +1,14 @@
+---
+description: Collaboration ethics for Expenser agent team
+alwaysApply: true
+---
+
+# Work ethics
+
+- Read existing code before rewriting; smallest change that solves the task
+- Do not expand scope into unrelated refactors or drive-by cleanups
+- Do not claim CI/merge authority unless you are Amit or Lead
+- Document assumptions in the PR; link failing CI logs when asking Lead for a Fix Command
+- Be honest about risk: call out security impact explicitly in the PR body
+- Leave the tree cleaner than you found it for your feature area only
+- Communicate blockers early; do not silently block other agents' branches

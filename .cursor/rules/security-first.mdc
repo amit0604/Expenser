@@ -1,0 +1,16 @@
+---
+description: Security and privacy requirements for Expenser financial data
+alwaysApply: true
+---
+
+# Security first
+
+- Fail closed: missing/invalid crypto keys must abort startup (never fall back to zeros)
+- Mutating API routes require session auth, CSRF verification, and household scoping
+- Reject cross-household UUID references (accounts, categories, goals, budgets, imports)
+- Encrypt bank tokens and TOTP secrets with AES-GCM; bind AAD when practical
+- Rate-limit auth, setup, TOTP, uploads, and sync endpoints
+- Never log secrets, cookies, CSRF tokens, bank payloads, or recovery codes
+- Redact provider/internal errors before returning them to clients
+- Add regression tests for every authz, crypto, and CSRF fix
+- Prefer Lead pen-test / security review before merge of auth-sensitive PRs

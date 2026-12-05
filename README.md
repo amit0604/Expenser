@@ -75,3 +75,13 @@ pnpm --filter @expenser/web build
 ## Milestones
 
 M0 is the walking skeleton. The first release runs through M7; see [PLAN.md](./PLAN.md#12-milestones) for definitions of done.
+
+## Contributing (multi-agent team)
+
+- Handbook: [AGENTS.md](./AGENTS.md)
+- Workflow: [docs/team-workflow.md](./docs/team-workflow.md)
+- Security backlog: [docs/security-backlog.md](./docs/security-backlog.md)
+- Sibling tool prompts: [docs/agent-prompts/](./docs/agent-prompts/)
+- Contributors: [CONTRIBUTORS.md](./CONTRIBUTORS.md)
+
+Branch format: `Amit-[model_name]-[feature_name]-[YYYYMMDD]`. Only Amit and the Lead agent may merge or change CI/CD.
