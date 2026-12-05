@@ -331,7 +331,10 @@ pub async fn login(
             let Some(secret_enc) = login_user.totp_secret_enc.as_deref() else {
                 return Err(ApiError::internal());
             };
-            let secret_bytes = crate::bank_sync::encryption::decrypt(&state.bank_key, secret_enc)?;
+            let secret_bytes = state.bank_keys.decrypt(
+                secret_enc,
+                crate::bank_sync::encryption::Aad::totp_secret(login_user.id),
+            )?;
             totp_ok = crate::totp::routes::verify_totp(&secret_bytes, code);
         }
 

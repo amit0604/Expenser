@@ -18,7 +18,7 @@ Prioritized findings for agent assignment. Status updates belong in PRs.
 
 7. **Global CSRF** on all mutating routes; align web header with `expenser_csrf` cookie.
 8. **Broader rate limits** (TOTP, uploads, sync) and proxy-safe client IP handling.
-9. **Key versioning / AAD** for token + TOTP ciphertext.
+9. **Key versioning / AAD** for token + TOTP ciphertext — in progress (`Amit-composer-ciphertext-aad-versioning-20261205`).
 10. **Idempotent bank sync** — unique `(connection, external_id)`; transactional jobs.
 11. **Error envelope contract** — web + API agree; redact provider internals.
 12. **Production config guard** — require `BANK_TOKEN_KEY`, `APP_ORIGIN`, secure cookies in prod; document in `.env.example`.

@@ -198,8 +198,10 @@ pub async fn enable(
         ));
     }
 
-    // Encrypt secret.
-    let token_enc = encryption::encrypt(&state.bank_key, &secret_bytes)?;
+    // Encrypt secret (AAD bound to the owning user).
+    let token_enc = state
+        .bank_keys
+        .encrypt(&secret_bytes, encryption::Aad::totp_secret(current.user.id))?;
 
     // Generate recovery codes.
     let pairs = generate_recovery_codes()?;
@@ -259,7 +261,9 @@ pub async fn disable(
 
     // Verify current TOTP code.
     if let Some(enc) = secret_enc {
-        let secret_bytes = encryption::decrypt(&state.bank_key, &enc)?;
+        let secret_bytes = state
+            .bank_keys
+            .decrypt(&enc, encryption::Aad::totp_secret(current.user.id))?;
         if !verify_totp(&secret_bytes, &payload.code) {
             return Err(ApiError::bad_request(
                 "invalid_code",
