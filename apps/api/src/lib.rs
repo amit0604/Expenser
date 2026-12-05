@@ -290,7 +290,10 @@ mod tests {
     use tower::ServiceExt;
 
     use super::{AppState, app};
-    use crate::{config::Config, rate_limit::RateLimiter};
+    use crate::{
+        config::{Config, Environment},
+        rate_limit::RateLimiter,
+    };
 
     fn test_state() -> AppState {
         let db = PgPoolOptions::new()
@@ -307,6 +310,8 @@ mod tests {
                 app_origin: "http://localhost:5173".to_owned(),
                 cookie_secure: false,
                 base_url: "http://localhost:8081".to_owned(),
+                environment: Environment::Development,
+                trusted_proxy_cidrs: Vec::new(),
             }),
             rate_limiter: Arc::new(RateLimiter::new()),
             bank_key: Arc::new([0u8; 32]),

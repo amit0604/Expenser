@@ -49,6 +49,8 @@ fn test_state(pool: PgPool) -> AppState {
             app_origin: APP_ORIGIN.to_owned(),
             cookie_secure: false,
             base_url: "http://localhost:8081".to_owned(),
+            environment: expenser_api::config::Environment::Development,
+            trusted_proxy_cidrs: Vec::new(),
         }),
         rate_limiter: Arc::new(RateLimiter::new()),
         bank_key: Arc::new([9u8; 32]),

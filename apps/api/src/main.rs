@@ -51,7 +51,14 @@ async fn main() -> Result<()> {
         .with_context(|| format!("failed to bind {}", config.bind_addr))?;
     let address = listener.local_addr()?;
 
-    tracing::info!(%address, app_origin = %config.app_origin, cookie_secure = config.cookie_secure, "Expenser API listening");
+    tracing::info!(
+        %address,
+        app_origin = %config.app_origin,
+        cookie_secure = config.cookie_secure,
+        environment = ?config.environment,
+        trusted_proxies = config.trusted_proxy_cidrs.len(),
+        "Expenser API listening"
+    );
 
     axum::serve(
         listener,

@@ -5,14 +5,16 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Small in-memory fixed-window limiter, keyed by peer IP address and bucket.
+/// Small in-memory fixed-window limiter, keyed by client IP address and bucket.
 ///
 /// `tower-governor` is intentionally not used here: the current tower/Axum
 /// versions make its extractor setup awkward with `Router::oneshot` tests and
 /// `ConnectInfo`. This limiter is deliberately simple, has no background task,
 /// and prunes expired windows on every check. One instance is shared by the
-/// whole API process. M1 uses the TCP peer address; trusted reverse-proxy
-/// headers are an M7 deployment concern.
+/// whole API process.
+///
+/// Client IP comes from `auth::ClientInfo`: the TCP peer by default, or the
+/// rightmost trusted `X-Forwarded-For` hop when `TRUSTED_PROXY_CIDRS` matches.
 #[derive(Debug, Default)]
 pub struct RateLimiter {
     entries: Mutex<HashMap<(Bucket, IpAddr), Window>>,
@@ -23,6 +25,8 @@ pub enum Bucket {
     Login,
     Setup,
     Totp,
+    BankLink,
+    BankConnect,
 }
 
 impl Bucket {
@@ -31,6 +35,8 @@ impl Bucket {
             Self::Login => 10,
             Self::Setup => 5,
             Self::Totp => 10,
+            Self::BankLink => 20,
+            Self::BankConnect => 20,
         }
     }
 
@@ -39,6 +45,8 @@ impl Bucket {
             Self::Login => Duration::from_secs(5 * 60),
             Self::Setup => Duration::from_secs(15 * 60),
             Self::Totp => Duration::from_secs(5 * 60),
+            Self::BankLink => Duration::from_secs(15 * 60),
+            Self::BankConnect => Duration::from_secs(15 * 60),
         }
     }
 }

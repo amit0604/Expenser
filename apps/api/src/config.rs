@@ -1,6 +1,79 @@
-use std::{env, net::SocketAddr};
+use std::{
+    env,
+    net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr},
+};
 
 use anyhow::{Context, Result, bail};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Environment {
+    Development,
+    Production,
+}
+
+/// A minimal CIDR block used to decide which peers may supply
+/// `X-Forwarded-For`. Keeping this local avoids a dependency for a few lines of
+/// bit masking.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct IpNet {
+    network: IpAddr,
+    prefix: u8,
+}
+
+impl IpNet {
+    pub fn parse(value: &str) -> Result<Self, String> {
+        let value = value.trim();
+        let (address, prefix) = value
+            .split_once('/')
+            .ok_or_else(|| format!("`{value}` is not a CIDR block"))?;
+        let network: IpAddr = address
+            .parse()
+            .map_err(|_| format!("`{address}` is not an IP address"))?;
+        let prefix: u8 = prefix
+            .parse()
+            .map_err(|_| format!("`{prefix}` is not a prefix length"))?;
+        let max_prefix = match network {
+            IpAddr::V4(_) => 32,
+            IpAddr::V6(_) => 128,
+        };
+        if prefix > max_prefix {
+            return Err(format!(
+                "prefix /{prefix} is too large for {network} (max /{max_prefix})"
+            ));
+        }
+        Ok(Self { network, prefix })
+    }
+
+    pub fn contains(&self, candidate: IpAddr) -> bool {
+        match (self.network, candidate) {
+            (IpAddr::V4(network), IpAddr::V4(candidate)) => {
+                masked_v4(network, self.prefix) == masked_v4(candidate, self.prefix)
+            }
+            (IpAddr::V6(network), IpAddr::V6(candidate)) => {
+                masked_v6(network, self.prefix) == masked_v6(candidate, self.prefix)
+            }
+            _ => false,
+        }
+    }
+}
+
+fn masked_v4(address: Ipv4Addr, prefix: u8) -> u32 {
+    let raw = u32::from(address);
+    if prefix == 0 {
+        0
+    } else {
+        raw & (u32::MAX << (32 - prefix))
+    }
+}
+
+fn masked_v6(address: Ipv6Addr, prefix: u8) -> u128 {
+    let raw = u128::from(address);
+    if prefix == 0 {
+        0
+    } else {
+        raw & (u128::MAX << (128 - prefix))
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct Config {
@@ -13,22 +86,53 @@ pub struct Config {
     /// Public base URL of the API, used to construct OAuth redirect URIs.
     /// Defaults to `APP_ORIGIN` when not set.
     pub base_url: String,
+    pub environment: Environment,
+    /// Peers allowed to supply `X-Forwarded-For`. Empty means every request is
+    /// keyed by its TCP peer address and forwarded headers are ignored.
+    pub trusted_proxy_cidrs: Vec<IpNet>,
 }
 
 impl Config {
     pub fn from_env() -> Result<Self> {
-        let host = env::var("HOST").unwrap_or_else(|_| "127.0.0.1".to_owned());
-        let port = env::var("PORT").unwrap_or_else(|_| "8081".to_owned());
+        Self::from_lookup(|key| env::var(key).ok())
+    }
+
+    /// Testable constructor. Production guards are evaluated here so a
+    /// misconfigured deployment fails before the listener opens.
+    fn from_lookup<F>(lookup: F) -> Result<Self>
+    where
+        F: Fn(&str) -> Option<String>,
+    {
+        let environment = match value(&lookup, "APP_ENV")
+            .unwrap_or_else(|| "development".to_owned())
+            .to_ascii_lowercase()
+            .as_str()
+        {
+            "development" | "dev" => Environment::Development,
+            "production" | "prod" => Environment::Production,
+            other => bail!("APP_ENV must be development or production, got {other:?}"),
+        };
+        let production = environment == Environment::Production;
+
+        let host = value(&lookup, "HOST").unwrap_or_else(|| "127.0.0.1".to_owned());
+        let port = value(&lookup, "PORT").unwrap_or_else(|| "8081".to_owned());
         let bind_addr = format!("{host}:{port}")
             .parse()
             .with_context(|| format!("invalid HOST/PORT combination: {host}:{port}"))?;
 
-        let database_url = env::var("DATABASE_URL")
-            .unwrap_or_else(|_| "postgres://expenser:expenser@127.0.0.1:5432/expenser".to_owned());
+        let database_url = value(&lookup, "DATABASE_URL");
+        if production && database_url.is_none() {
+            bail!("DATABASE_URL must be set explicitly when APP_ENV=production");
+        }
+        let database_url = database_url
+            .unwrap_or_else(|| "postgres://expenser:expenser@127.0.0.1:5432/expenser".to_owned());
 
-        let app_origin = env::var("APP_ORIGIN")
-            .unwrap_or_else(|_| "http://localhost:5173".to_owned())
-            .trim()
+        let app_origin = value(&lookup, "APP_ORIGIN");
+        if production && app_origin.is_none() {
+            bail!("APP_ORIGIN must be set explicitly when APP_ENV=production");
+        }
+        let app_origin = app_origin
+            .unwrap_or_else(|| "http://localhost:5173".to_owned())
             .trim_end_matches('/')
             .to_owned();
         if !is_http_origin(&app_origin) {
@@ -36,16 +140,35 @@ impl Config {
                 "APP_ORIGIN must be an absolute http(s) origin without a path, for example http://localhost:5173"
             );
         }
+        if production && !app_origin.starts_with("https://") {
+            bail!("APP_ORIGIN must use https:// when APP_ENV=production");
+        }
 
-        let cookie_secure = match env::var("COOKIE_SECURE").unwrap_or_else(|_| "false".to_owned()) {
+        let cookie_secure = match value(&lookup, "COOKIE_SECURE")
+            .unwrap_or_else(|| "false".to_owned())
+        {
             value if value.eq_ignore_ascii_case("true") || value == "1" => true,
             value if value.eq_ignore_ascii_case("false") || value == "0" || value.is_empty() => {
                 false
             }
             value => bail!("COOKIE_SECURE must be true or false, got {value:?}"),
         };
+        if production && !cookie_secure {
+            bail!("COOKIE_SECURE must be true when APP_ENV=production");
+        }
 
-        let base_url = env::var("API_BASE_URL").unwrap_or_else(|_| app_origin.clone());
+        let base_url = value(&lookup, "API_BASE_URL").unwrap_or_else(|| app_origin.clone());
+        if !is_http_origin(&base_url) {
+            bail!("API_BASE_URL must be an absolute http(s) origin without a path");
+        }
+        if production && !base_url.starts_with("https://") {
+            bail!("API_BASE_URL must use https:// when APP_ENV=production");
+        }
+
+        let trusted_proxy_cidrs = value(&lookup, "TRUSTED_PROXY_CIDRS")
+            .map(|raw| parse_proxy_cidrs(&raw))
+            .transpose()?
+            .unwrap_or_default();
 
         Ok(Self {
             bind_addr,
@@ -53,8 +176,36 @@ impl Config {
             app_origin,
             cookie_secure,
             base_url,
+            environment,
+            trusted_proxy_cidrs,
         })
     }
+
+    pub fn trusts_proxy(&self, peer: IpAddr) -> bool {
+        self.trusted_proxy_cidrs
+            .iter()
+            .any(|network| network.contains(peer))
+    }
+}
+
+fn value<F>(lookup: &F, key: &str) -> Option<String>
+where
+    F: Fn(&str) -> Option<String>,
+{
+    lookup(key)
+        .map(|raw| raw.trim().to_owned())
+        .filter(|raw| !raw.is_empty())
+}
+
+fn parse_proxy_cidrs(raw: &str) -> Result<Vec<IpNet>> {
+    raw.split(',')
+        .map(str::trim)
+        .filter(|entry| !entry.is_empty())
+        .map(|entry| {
+            IpNet::parse(entry)
+                .map_err(|message| anyhow::anyhow!("invalid TRUSTED_PROXY_CIDRS: {message}"))
+        })
+        .collect()
 }
 
 fn is_http_origin(value: &str) -> bool {
@@ -75,7 +226,102 @@ fn is_http_origin(value: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::is_http_origin;
+    use std::collections::HashMap;
+
+    use super::{Config, Environment, IpNet, is_http_origin};
+
+    fn lookup(pairs: &[(&str, &str)]) -> impl Fn(&str) -> Option<String> {
+        let map: HashMap<String, String> = pairs
+            .iter()
+            .map(|(key, value)| ((*key).to_owned(), (*value).to_owned()))
+            .collect();
+        move |key| map.get(key).cloned()
+    }
+
+    fn production_env() -> Vec<(&'static str, &'static str)> {
+        vec![
+            ("APP_ENV", "production"),
+            (
+                "DATABASE_URL",
+                "postgres://expenser:expenser@postgres:5432/expenser",
+            ),
+            ("APP_ORIGIN", "https://expenser.example.com"),
+            ("COOKIE_SECURE", "true"),
+        ]
+    }
+
+    #[test]
+    fn development_defaults_are_allowed() {
+        let config = Config::from_lookup(lookup(&[])).expect("development defaults should parse");
+        assert_eq!(config.environment, Environment::Development);
+        assert!(!config.cookie_secure);
+        assert!(config.trusted_proxy_cidrs.is_empty());
+    }
+
+    #[test]
+    fn production_requires_https_origin_and_secure_cookies() {
+        let config = Config::from_lookup(lookup(&production_env()))
+            .expect("complete production config should parse");
+        assert_eq!(config.environment, Environment::Production);
+        assert!(config.cookie_secure);
+
+        let mut insecure_origin = production_env();
+        insecure_origin[2] = ("APP_ORIGIN", "http://expenser.example.com");
+        let error = Config::from_lookup(lookup(&insecure_origin)).unwrap_err();
+        assert!(error.to_string().contains("https://"));
+
+        let mut insecure_cookie = production_env();
+        insecure_cookie[3] = ("COOKIE_SECURE", "false");
+        let error = Config::from_lookup(lookup(&insecure_cookie)).unwrap_err();
+        assert!(error.to_string().contains("COOKIE_SECURE"));
+    }
+
+    #[test]
+    fn production_requires_explicit_database_and_origin() {
+        let without_database: Vec<(&str, &str)> = production_env()
+            .into_iter()
+            .filter(|(key, _)| *key != "DATABASE_URL")
+            .collect();
+        let error = Config::from_lookup(lookup(&without_database)).unwrap_err();
+        assert!(error.to_string().contains("DATABASE_URL"));
+
+        let without_origin: Vec<(&str, &str)> = production_env()
+            .into_iter()
+            .filter(|(key, _)| *key != "APP_ORIGIN")
+            .collect();
+        let error = Config::from_lookup(lookup(&without_origin)).unwrap_err();
+        assert!(error.to_string().contains("APP_ORIGIN"));
+    }
+
+    #[test]
+    fn trusted_proxies_parse_as_cidrs() {
+        let mut env = production_env();
+        env.push(("TRUSTED_PROXY_CIDRS", "172.28.0.0/24, 2001:db8::/32"));
+        let config = Config::from_lookup(lookup(&env)).expect("valid proxy CIDRs should parse");
+        assert!(config.trusts_proxy("172.28.0.7".parse().unwrap()));
+        assert!(!config.trusts_proxy("172.29.0.7".parse().unwrap()));
+        assert!(config.trusts_proxy("2001:db8::1".parse().unwrap()));
+
+        let mut invalid = production_env();
+        invalid.push(("TRUSTED_PROXY_CIDRS", "not-a-cidr"));
+        let error = Config::from_lookup(lookup(&invalid)).unwrap_err();
+        assert!(error.to_string().contains("TRUSTED_PROXY_CIDRS"));
+    }
+
+    #[test]
+    fn cidr_matching_handles_prefix_boundaries() {
+        let network = IpNet::parse("10.0.0.0/8").expect("cidr");
+        assert!(network.contains("10.255.255.255".parse().unwrap()));
+        assert!(!network.contains("11.0.0.0".parse().unwrap()));
+
+        let all_v4 = IpNet::parse("0.0.0.0/0").expect("cidr");
+        assert!(all_v4.contains("203.0.113.9".parse().unwrap()));
+
+        let v6 = IpNet::parse("2001:db8::/32").expect("cidr");
+        assert!(v6.contains("2001:db8:ffff::1".parse().unwrap()));
+        assert!(!v6.contains("2001:db9::1".parse().unwrap()));
+        assert!(!v6.contains("10.0.0.1".parse().unwrap()));
+    }
 
     #[test]
     fn accepts_plain_http_origins() {
