@@ -8,18 +8,18 @@ Amit (owner)
     ▼
 Lead = Composer on Cursor / Grok Build
     │  - assigns work / Fix Commands
-    │  - pen-tests & reviews PRs
-    │  - merges to main
+    │  - pen-tests & reviews PRs (security supervision)
+    │  - posts LGTM — approved to merge
     │  - owns CI/CD changes
     │
-    ├── OpenCode (free models)     → feature branches → PRs
-    ├── Anti Gravity (free)        → feature branches → PRs
-    └── VS Code Copilot (free tier when possible) → feature branches → PRs
+    ├── OpenCode (DeepSeek / Big Pickle) → PR → (after LGTM) merge own PR to main
+    ├── Anti Gravity                     → PR → (after LGTM) merge own PR to main
+    └── VS Code Copilot                  → PR → (after LGTM) merge own PR to main
 ```
 
 Alternate OpenCode, Anti Gravity, and Copilot when free-tier limits hit. Lead may also implement critical security fixes directly.
 
-OpenCode (**DeepSeek**, **Big Pickle**), VS Code Copilot, and **Anti Gravity** are **official contributors** — see `CONTRIBUTORS.md`. Every agent commit should include the matching `Co-authored-by` trailer so they appear on GitHub’s contributors list after merge.
+OpenCode (**DeepSeek**, **Big Pickle**), VS Code Copilot, and **Anti Gravity** are **official contributors** — see `CONTRIBUTORS.md`. Every agent commit should include the matching `Co-authored-by` trailer. Landing on `main` via **their merge** (after Lead LGTM) is how they appear on GitHub’s Contributors graph.
 
 - Copilot: `.github/copilot-instructions.md`
 - Anti Gravity: `.github/antigravity-instructions.md`
@@ -31,8 +31,9 @@ OpenCode (**DeepSeek**, **Big Pickle**), VS Code Copilot, and **Anti Gravity** a
 2. Create a dedicated git worktree and branch `Amit-[model_name]-[feature_name]-[YYYYMMDD]`.
 3. Implement only that feature.
 4. Run local checks from README.
-5. Open PR → assign Lead for review.
+5. Open PR → request Lead security review.
 6. If CI fails → request Fix Command from Lead (do not edit workflows).
+7. When Lead comments `LGTM — approved to merge` and CI is green → **merge your own PR** into `main` (merge commit preferred).
 
 ## Workspace isolation (agents must not overwrite each other)
 
@@ -63,15 +64,17 @@ When CI or review fails, Lead replies with:
 **Do this (only):**
 1. …
 2. …
-**Do not:** touch `.github/workflows/**`, unrelated files, or merge.
+**Do not:** touch `.github/workflows/**`, unrelated files, or merge while blocked.
 **Verify:** …
 ```
 
-## Merge policy
+## Merge policy (supervised self-merge)
 
-- Squash or merge only via Lead (or Amit)
-- Security-sensitive PRs need Lead pen-test notes in the review
-- Feature agents never enable auto-merge
+- Feature agents **may merge their own PR** after Lead posts `LGTM — approved to merge`
+- Lead always supervises: security, duplication, vulnerabilities, migration collisions
+- No direct pushes to `main`; no merging while CI is red or while a Fix Command is open
+- Prefer **merge commits** (not squash) so author/Co-authored-by credit sticks on `main`
+- Amit or Lead may still merge directly when needed
 
 ## Owner alerts (GitHub only)
 

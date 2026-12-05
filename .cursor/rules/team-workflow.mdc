@@ -6,10 +6,11 @@ alwaysApply: true
 # Team workflow
 
 - Always create a fresh branch: `Amit-[model_name]-[feature_name]-[YYYYMMDD]`
-- Never commit or push directly to `main`
+- Never commit or push directly to `main` — always open a PR
 - One concern per branch; open a PR when the feature is done
 - Do not rebase or force-push onto another agent's branch
 - Prefer free-tier models; alternate OpenCode / Anti Gravity / VS Code Copilot / Cursor when quota runs out
-- Only Amit and Lead (Composer) may merge PRs or change `.github/workflows/**`
-- On CI failure: do not patch workflows; wait for Lead Fix Command
+- Only Amit and Lead may change `.github/workflows/**`
+- Feature agents may merge **their own** PR after Lead posts `LGTM — approved to merge`
+- On CI failure: do not patch workflows; wait for Lead Fix Command; do not merge while blocked
 - Follow `AGENTS.md` and `docs/team-workflow.md`
