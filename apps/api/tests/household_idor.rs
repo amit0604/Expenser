@@ -23,6 +23,7 @@ use tower::ServiceExt;
 use uuid::Uuid;
 
 const APP_ORIGIN: &str = "http://localhost:5173";
+const TEST_CSRF_TOKEN: &str = "test-csrf-token";
 
 /// Route `tracing` output to the test writer when `RUST_LOG` is set. Keeps
 /// failing tests diagnosable without leaking anything into normal runs.
@@ -187,7 +188,15 @@ async fn send(
         .header(header::ORIGIN, APP_ORIGIN);
 
     if let Some(token) = token {
-        builder = builder.header(header::COOKIE, format!("expenser_session={token}"));
+        // Mutating requests must pass the global double-submit CSRF check:
+        // matching `expenser_csrf` cookie + `X-CSRF-Token` header.
+        let cookie = if matches!(method, "POST" | "PUT" | "PATCH" | "DELETE") {
+            builder = builder.header("x-csrf-token", TEST_CSRF_TOKEN);
+            format!("expenser_session={token}; expenser_csrf={TEST_CSRF_TOKEN}")
+        } else {
+            format!("expenser_session={token}")
+        };
+        builder = builder.header(header::COOKIE, cookie);
     }
 
     let request = if let Some(body) = body {
@@ -225,6 +234,73 @@ fn assert_error(value: &Value, expected_code: &str) {
         value["error"]["code"], expected_code,
         "unexpected error payload: {value}"
     );
+}
+
+// ---------------------------------------------------------------------------
+// CSRF (global double-submit enforcement)
+// ---------------------------------------------------------------------------
+
+/// Send a mutating request with explicit (possibly missing/wrong) CSRF parts.
+async fn send_with_csrf(
+    router: &Router,
+    token: &str,
+    csrf_cookie: Option<&str>,
+    csrf_header: Option<&str>,
+) -> (StatusCode, Value) {
+    let mut cookie = format!("expenser_session={token}");
+    if let Some(value) = csrf_cookie {
+        cookie.push_str(&format!("; expenser_csrf={value}"));
+    }
+    let mut builder = Request::builder()
+        .method("POST")
+        .uri("/api/budgets")
+        .header(header::ACCEPT, "application/json")
+        .header(header::ORIGIN, APP_ORIGIN)
+        .header(header::CONTENT_TYPE, "application/json")
+        .header(header::COOKIE, cookie);
+    if let Some(value) = csrf_header {
+        builder = builder.header("x-csrf-token", value);
+    }
+    let request = builder
+        .body(Body::from("{}"))
+        .expect("request should build");
+
+    let response = router
+        .clone()
+        .oneshot(request)
+        .await
+        .expect("router should respond");
+    let status = response.status();
+    let bytes = response
+        .into_body()
+        .collect()
+        .await
+        .expect("body should collect")
+        .to_bytes();
+    (
+        status,
+        serde_json::from_slice(&bytes).unwrap_or(Value::Null),
+    )
+}
+
+#[sqlx::test]
+async fn mutating_request_without_matching_csrf_is_rejected(pool: PgPool) {
+    let user = seed_user(&pool, "csrf@example.com", "Csrf User").await;
+    let _household = seed_household(&pool, "Home", user).await;
+    let token = seed_session(&pool, user).await;
+    let router = app(test_state(pool.clone()));
+
+    for (cookie, header) in [
+        (None, None),
+        (Some("abc"), None),
+        (None, Some("abc")),
+        (Some("abc"), Some("different")),
+        (Some(""), Some("")),
+    ] {
+        let (status, body) = send_with_csrf(&router, &token, cookie, header).await;
+        assert_eq!(status, StatusCode::FORBIDDEN, "body: {body}");
+        assert_error(&body, "csrf_invalid");
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -758,8 +834,18 @@ async fn import_commit_is_bound_to_its_batch_and_creator(pool: PgPool) {
     let account_a = seed_account(&pool, household, owner, "household", "A", 0).await;
     let account_b = seed_account(&pool, household, owner, "household", "B", 0).await;
 
+    // Plain members cannot manage imports at all (403 from the role policy), so
+    // promote this user to admin to exercise the creator-binding check (404).
     let member = seed_user(&pool, "batch-member@example.com", "Member").await;
     add_member(&pool, household, member).await;
+    sqlx::query(
+        "UPDATE household_members SET role = 'admin' WHERE household_id = $1 AND user_id = $2",
+    )
+    .bind(household)
+    .bind(member)
+    .execute(&pool)
+    .await
+    .expect("promote member to admin");
 
     let batch: Uuid = sqlx::query_scalar(
         r#"
