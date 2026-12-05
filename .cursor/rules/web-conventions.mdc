@@ -1,0 +1,14 @@
+---
+description: React web app conventions for Expenser
+globs: apps/web/**/*
+alwaysApply: false
+---
+
+# Web conventions
+
+- Keep API calls in `apps/web/src/lib/api.ts` with typed hooks
+- Send CSRF header that matches the API cookie contract (`expenser_csrf` / documented header)
+- Do not use `dangerouslySetInnerHTML`; treat user/bank strings as untrusted
+- Prefer existing AppShell / AuthGate / form patterns over new layout systems
+- Proxy `/api` through Vite in local dev; do not hardcode production secrets in the SPA
+- After UI changes: `pnpm --filter @expenser/web lint` and `build`

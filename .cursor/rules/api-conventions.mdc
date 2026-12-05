@@ -1,0 +1,16 @@
+---
+description: Rust API conventions for Expenser
+globs: apps/api/**/*
+alwaysApply: false
+---
+
+# API conventions
+
+- Axum 0.8 path params use `/{id}` (not `/:id`)
+- Keep handlers thin; put domain logic in module helpers
+- Return the shared error envelope from `error.rs`; do not invent ad-hoc shapes
+- Use SQLx with bound parameters only; never string-build SQL
+- Scope every query by `household_id` from the authenticated session
+- Enforce roles where shared household state is mutated (owner/admin vs member)
+- Migrations live in `apps/api/migrations/` and must be additive and reversible in spirit
+- New security behavior needs unit or integration tests under `apps/api`

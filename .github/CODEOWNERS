@@ -1,0 +1,10 @@
+# CI/CD and agent governance — only Amit (and Lead acting with Amit) may change these.
+# Configure branch protection to require review from CODEOWNERS on these paths.
+
+.github/workflows/** @amit0604
+.github/CODEOWNERS @amit0604
+AGENTS.md @amit0604
+CONTRIBUTORS.md @amit0604
+docs/team-workflow.md @amit0604
+docs/security-backlog.md @amit0604
+.cursor/rules/** @amit0604
